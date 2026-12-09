@@ -28,14 +28,14 @@
 #' where PARCOV is the individual covariate coefficient. (The PARCOV term
 #'
 #' The addition of the individual covariate coefficients to the original data set
-#' is done by麓 the [createFFEMdata()] function. However, `createFFEMdata()` is
+#' is done by the [createFFEMdata()] function. However, `createFFEMdata()` is
 #' called by `createFFEMmodel()` so there is no need to do this as a separate
 #' step.
 #'
 #' The are also other changes to the original model file to be suitable for
 #' generating GOF diagnostics for the FREM model:
 #' * Replace the data file name on $DATA with name of the file with the individual covariate coefficients. (Note! It is assumed that the data files name follows directly after $DATA. If there are other commands on the same line as $DATA and the data file name, they should follow after the data file name.)
-#' * Append column names to $INPUT to match the new data file.
+#' * Append column names to $INPUT to match the new data file, with `ORIGID` last when `uniqueIDs = TRUE`.
 #' * Update the initial estimates for $THETA and $SIGMA with the corresponding estimates from the FREM run.
 #' * Replace the initial estimates of the OMEGAs with the adjusted OMEGA ("Omega prim") from the FREM model.
 #' * Add the individual covariate coefficients to the corresponding ETAs (see above).
@@ -52,6 +52,16 @@
 #' MAXEVAL=0 run. The the tabulated output is suitable for the generation of
 #' regular GOF plots. The model file can easily be modified to perform
 #' simulations for a VPC analysis.
+#'
+#' The FFEM model can also be made for subjects the FREM model was not fitted
+#' to, such as the subjects of new studies, for predictions or a VPC of those
+#' studies. Give the data of the new subjects as `dataFile`, with the columns of
+#' the data of the base model in the same order, and use `uniqueIDs = TRUE`.
+#' Every subject of `dataFile` is then kept, and each subject gets an ID of its
+#' own, with the original IDs in a column `ORIGID`, last on `$INPUT`. Why the
+#' IDs matter is described in the section "Data sets of new subjects" of
+#' [createFFEMdata()], and the deep dive "Predicting New Data with a FREM Model"
+#' has an example.
 #'
 #'
 #' @inheritParams getFileNames
@@ -164,7 +174,8 @@ createFFEMmodel <- function(runno = NULL,
                             ffemTabName = "ffemtab",
                             ffemModName = NULL,
                             omegaToData = FALSE,
-                            keepDoseOnlySubjects = FALSE,
+                            keepDoseOnlySubjects = uniqueIDs,
+                            uniqueIDs = FALSE,
                             ...) {
   ## Check input
   # if(is.null(newDataFile)) stop("newDataFile must be a character string.")
@@ -220,6 +231,7 @@ createFFEMmodel <- function(runno = NULL,
     dfext = dfext,
     omegaToData = omegaToData,
     keepDoseOnlySubjects = keepDoseOnlySubjects,
+    uniqueIDs = uniqueIDs,
     ...
   )
 
@@ -230,7 +242,7 @@ createFFEMmodel <- function(runno = NULL,
 
   ## Replace $INPUT
   strInput <- findrecord(basemodel, record = "\\$INPUT", quiet = TRUE)
-  strInput <- c(strInput, paste0("         ", paste(FFEMdata$indCovEff, collapse = " ")))
+  strInput <- c(strInput, paste0("         ", paste(c(FFEMdata$indCovEff, if (uniqueIDs) "ORIGID"), collapse = " ")))
   tmp <- findrecord(tmp, record = "\\$INPUT", replace = strInput, quiet = TRUE)
 
   ## Replace $DATA

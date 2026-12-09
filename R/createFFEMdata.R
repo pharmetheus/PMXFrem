@@ -27,6 +27,33 @@
 #' `filterString` is not specified, then the resulting FFEM data set will have
 #' the same number of rows as the the original data set.
 #'
+#' @section Data sets of new subjects:
+#'
+#' An FFEM data set can also be made for subjects the FREM model was not fitted
+#' to, such as the subjects of new studies, for predictions or a visual
+#' predictive check (VPC) of those studies. Use `uniqueIDs = TRUE` for such a
+#' data set. Two problems with the IDs are then avoided:
+#'
+#' * **IDs shared by two subjects:** the covariate effects are matched to the
+#'   records by ID, so two subjects with the same ID, for example in two
+#'   studies, would both get the covariate effects of the first subject.
+#' * **IDs of the FREM fit:** with the default `keepDoseOnlySubjects = FALSE`,
+#'   only the subjects whose ID is in the `.phi` file of the FREM fit are kept,
+#'   so a new subject would be kept only if the ID happened to be an ID of the
+#'   fit.
+#'
+#' With `uniqueIDs = TRUE`, every subject of `dataFile` is kept. The subjects
+#' get new IDs if any ID is used by two subjects or is also an ID of the FREM
+#' fit; the new IDs are numbered from above the largest ID of the FREM fit, from
+#' 1001 when the largest ID is 760. The original IDs are kept in a column
+#' `ORIGID`, after the FFEM columns. A subject is a run of consecutive records
+#' with the same ID, as NONMEM reads the data, so two subjects with the same ID
+#' on adjacent records are one subject.
+#'
+#' With `uniqueIDs = FALSE`, an ID used by more than one subject gives a
+#' warning. The deep dive "Predicting New Data with a FREM Model" has an
+#' example.
+#'
 #' @inheritParams calcFFEM
 #' @inheritParams getFileNames
 #' @param numNonFREMThetas Number of structural (non-FREM-covariate) THETAs in the
@@ -61,13 +88,23 @@
 #'   FFEM may use. For each subject, the covariates that subject has a value
 #'   for (not `missVal`) are used, among these.
 #' @param missVal Numeric. The value representing missing data in the covariates. Defaults to -99.
-#' @param keepDoseOnlySubjects Logical. If `FALSE` (default), the FFEM data set
-#'   keeps the subjects of the FREM fit, as listed in the `.phi` file of the
-#'   FREM model, so that it has the same subjects as the FREM data set. A FREM
+#' @param keepDoseOnlySubjects Logical. If `FALSE`, the FFEM data set keeps
+#'   the subjects of the FREM fit, as listed in the `.phi` file of the FREM
+#'   model, so that it has the same subjects as the FREM data set. A FREM
 #'   model from [createFREMmodel()] leaves out subjects without observations,
 #'   such as subjects with only dose records, unless its own
 #'   `keepDoseOnlySubjects` is `TRUE`. Without a `.phi` file, every subject is
-#'   kept, with a warning. If `TRUE`, every subject of `dataFile` is kept.
+#'   kept, with a warning. If `TRUE`, every subject of `dataFile` is kept. The
+#'   default is the value of `uniqueIDs`, so `FALSE` unless `uniqueIDs = TRUE`;
+#'   `FALSE` together with `uniqueIDs = TRUE` is an error.
+#' @param uniqueIDs Logical. If `TRUE`, `dataFile` is taken to hold new
+#'   subjects, such as the subjects of studies the FREM model was not fitted
+#'   to, and each subject gets an ID of its own: every subject is kept, the
+#'   subjects get new IDs above the largest ID of the FREM fit if an ID is used
+#'   by two subjects or is also an ID of the FREM fit, and the original IDs are
+#'   kept in a column `ORIGID` after the FFEM columns. The data must not have a
+#'   column `ORIGID` already. Details are in the section "Data sets of new
+#'   subjects" of [createFFEMdata()]. Default `FALSE`.
 #' @seealso [createFFEMmodel()]
 #' @return A list with objects:
 #'
@@ -152,8 +189,15 @@ createFFEMdata <- function(runno = NULL,
                            dfext = NULL,
                            missVal = -99,
                            omegaToData = FALSE,
-                           keepDoseOnlySubjects = FALSE,
+                           keepDoseOnlySubjects = uniqueIDs,
+                           uniqueIDs = FALSE,
                            ...) {
+  if (uniqueIDs && !keepDoseOnlySubjects) {
+    stop("createFFEMdata: `uniqueIDs = TRUE` is for a data set of new subjects, whose IDs are not ",
+      "those of the FREM fit, so it needs `keepDoseOnlySubjects = TRUE` (the default with `uniqueIDs = TRUE`).",
+      call. = FALSE
+    )
+  }
   retList <- list()
   retList$newDataFileName <- newDataFile
 
@@ -234,6 +278,24 @@ createFFEMdata <- function(runno = NULL,
     } else {
       warning("createFFEMdata: the FREM model has no .phi file (", phiFile, "), so the FFEM data set keeps ",
         "every subject of `dataFile`, including any the FREM fit left out.",
+        call. = FALSE
+      )
+    }
+  }
+
+  ## One ID per subject. NONMEM starts a new subject when the ID changes from
+  ## one record to the next, but the covariate effects are matched to the
+  ## records by ID alone, so subjects sharing an ID would share effects.
+  if (uniqueIDs) {
+    data <- .fremUniqueIds(data, phiFile)
+  } else {
+    sharedIds <- .fremSharedIds(data$ID)
+    if (length(sharedIds) > 0) {
+      warning("createFFEMdata: the ID(s) ", paste(utils::head(sharedIds, 5), collapse = ", "),
+        if (length(sharedIds) > 5) ", ...", " are used by more than one subject (on records that are not ",
+        "next to each other). The covariate effects are matched to the records by ID, so these subjects ",
+        "get the effects of the first subject with the ID. Use `uniqueIDs = TRUE` to give each subject ",
+        "an ID of its own.",
         call. = FALSE
       )
     }
@@ -363,6 +425,12 @@ createFFEMdata <- function(runno = NULL,
 
   # Remove the frem covariates
   data3 <- data2[, !(names(data2) %in% fremCovs)]
+
+  ## The original IDs go last, after the FFEM columns, as on $INPUT of the
+  ## model from createFFEMmodel()
+  if (uniqueIDs) {
+    data3 <- data3[, c(setdiff(names(data3), "ORIGID"), "ORIGID")]
+  }
 
   ## Give the ID column back its original name
   data3 <- data3 %>% rename(!!idvar := "ID")

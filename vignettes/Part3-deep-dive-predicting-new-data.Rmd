@@ -1,0 +1,211 @@
+---
+title: "3. Deep Dive: Predicting New Data with a FREM Model"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{3. Deep Dive: Predicting New Data with a FREM Model}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+A full random effects model (FREM) can be used to predict or simulate
+subjects that the model was not fitted to: the subjects of a new study, for a
+visual predictive check (VPC) of data the model has not seen, or the subjects
+of a planned study. The predictions are made with the full fixed effects model
+(FFEM) of the FREM model, built for the new data with `createFFEMmodel()` and
+`uniqueIDs = TRUE`. The steps are shown below on the example models of the
+package, and the checks to make before the predictions are used are listed at
+the end.
+
+# 1. Predictions are made with the FFEM model
+
+In a FREM model, the covariates are observations, with a mean and a variance
+estimated in the model. When the FREM model itself is simulated, new covariate
+values are simulated as well, and the covariates of the new subjects are not
+used.
+
+In the FFEM model, the covariates of each subject are used as they are. The covariate effects of
+each subject are computed from the covariate values of that subject and written
+to the data set, one column per parameter, such as `CLFREMCOV` for clearance.
+In the model code, the column is added to the random effect (ETA) of the
+parameter. A covariate that is missing for a subject, coded as -99, is left out
+of the covariate effects of that subject.
+
+By default, the variance of the random effects in `$OMEGA` is the same for
+every subject: the variance for a subject with every covariate known. With
+`omegaToData = TRUE`, each subject gets the variance for the covariates that
+the subject has, which matters for new studies in which some covariates were
+not measured. The deep dive on
+[subject-specific variances](Part3-deep-dive-subject-specific-variances-for-missing-covariates.html)
+describes it.
+
+# 2. The new data set has the columns of the base model data
+
+`$INPUT` of the FFEM model is `$INPUT` of the base model, the model without
+covariates that the FREM model was built from, with the columns of the
+covariate effects appended. The data set of the new subjects therefore has the
+columns of the data of the base model, in the same order. The covariates are
+named as in the FREM model, and missing values are coded as -99. The `IGNORE`
+and `ACCEPT` options on `$DATA` of the base model are kept, so an option that
+selects studies or records of the old data must also suit the new data.
+
+The example uses the models in the folder `extdata/SimNeb` of the package: the
+FREM model run31 and the base model run30. The new studies are made from the
+data of run31: study 1, study 2, and a copy of study 1 as study 98. The copy
+has the same IDs as study 1 and a 20% lower body weight. In new studies, the
+subjects may well be numbered from 1 in the same way.
+
+```{r new_data}
+library(PMXFrem)
+
+modDevDir <- system.file("extdata/SimNeb", package = "PMXFrem")
+modelData <- read.csv(file.path(modDevDir, "DAT-2-MI-PMX-2-onlyTYPE2-new.csv"))
+
+study1 <- modelData[modelData$STUDYID == 1, ]
+study98 <- study1
+study98$STUDYID <- 98
+study98$WT <- round(study98$WT * 0.8, 1)
+newData <- rbind(study1, modelData[modelData$STUDYID == 2, ], study98)
+
+subjects <- newData[!duplicated(newData[c("STUDYID", "ID")]), ]
+table(STUDYID = subjects$STUDYID)
+length(unique(subjects$ID))
+```
+
+The new studies have 72 subjects but only 51 different IDs.
+
+# 3. Each new subject needs an ID of its own
+
+There are two problems with the IDs, both from the way the FFEM data set is
+made.
+
+- **IDs shared by two subjects:** NONMEM starts a new subject when the ID
+  changes from one record to the next. The covariate effects, however, are
+  matched to the records by ID alone. Two subjects with the same ID in two
+  studies therefore both get the covariate effects of the first subject.
+- **IDs of the FREM fit:** by default, the FFEM data set keeps only the subjects
+  whose ID is in the `.phi` file of the FREM fit, the NONMEM output with the
+  individual estimates of the subjects that the model was fitted to. With new
+  data, a subject is kept only if the ID happens to be an ID of the fit.
+
+A warning is given for shared IDs when every subject is kept but `uniqueIDs` is
+left `FALSE`. Every subject is kept with `keepDoseOnlySubjects = TRUE`, whether or
+not the ID is in the `.phi` file. In the call below, `newDataFile = NULL`
+returns the data set instead of writing it to a file.
+
+```{r shared_ids}
+shared <- createFFEMdata(
+  runno = 31,
+  modDevDir = modDevDir,
+  parNames = c("CL", "V", "MAT"),
+  dataFile = newData,
+  newDataFile = NULL,
+  keepDoseOnlySubjects = TRUE,
+  quiet = TRUE
+)$newData
+```
+
+The subjects of study 98 get the covariate effects of the subjects of study 1,
+despite the lower body weight. The function `compareCopies()`, written for this
+example, pairs the first four subjects of study 1 with their copies in study
+98, which come in the same order:
+
+```{r compare_shared}
+compareCopies <- function(d, idCol) {
+  first <- d[!duplicated(d[c("STUDYID", "ID")]), ]
+  s1 <- first[first$STUDYID == 1, ]
+  s98 <- first[first$STUDYID == 98, ]
+  head(data.frame(
+    ID = s1[[idCol]],
+    WT.study1 = s1$WT, WT.study98 = s98$WT,
+    CLFREMCOV.study1 = s1$CLFREMCOV, CLFREMCOV.study98 = s98$CLFREMCOV
+  ), 4)
+}
+compareCopies(shared, "ID")
+```
+
+# 4. createFFEMmodel() writes the model for the new studies
+
+With `uniqueIDs = TRUE`, every subject of the new data is kept. If an ID is used
+by two subjects or is also an ID of the FREM fit, every subject gets a new ID,
+numbered from above the largest ID of the FREM fit. Otherwise the IDs are kept.
+In both cases, the original IDs are written to the column `ORIGID`.
+
+```{r ffem_model}
+td <- tempdir()
+ffemMod <- createFFEMmodel(
+  runno = 31,
+  baserunno = 30,
+  modDevDir = modDevDir,
+  parNames = c("CL", "V", "MAT"),
+  dataFile = newData,
+  newDataFile = file.path(td, "vpcDataNew.csv"),
+  ffemModName = file.path(td, "ffemNew.mod"),
+  uniqueIDs = TRUE,
+  quiet = TRUE
+)
+```
+
+The largest ID of the FREM fit is 760, so the new IDs start at 1001. The
+subjects of study 98 now get covariate effects of their own:
+
+```{r unique_ids}
+ffemData <- read.csv(file.path(td, "vpcDataNew.csv"))
+compareCopies(ffemData, "ORIGID")
+```
+
+Only the body weight of the copies was changed, not the covariates derived from
+it, such as the lean body weight or the body mass index. The direction of the
+change in `CLFREMCOV` is therefore no guide to the effect of body weight in
+the model.
+
+`ORIGID` is the last item on `$INPUT`, after the columns of the covariate
+effects, so the data set and the model match without further changes:
+
+```{r input, comment = ""}
+i <- grep("^\\$INPUT", ffemMod)
+cat(ffemMod[i:(i + 3)], sep = "\n")
+```
+
+# 5. The model is run in NONMEM for predictions and simulations
+
+The FFEM model has `$ESTIMATION METHOD=1 INTER MAX=0`. For a new study with
+observations, the model is run as it is. The population predictions, the
+empirical Bayes estimates (EBE) of the new subjects and the individual
+predictions from those EBE are then computed with the parameters of the FREM
+model. For a
+VPC, or for a planned study without observations, the model is simulated, for
+example with the PsN command `vpc`, which adds `$SIMULATION` to the model. To
+relate the results to the original IDs, add `ORIGID` to a `$TABLE` record.
+
+# 6. Checks before the predictions are used
+
+- **Covariate ranges:** the covariates of the new subjects are compared with
+  those of the data the model was fitted to. Outside that range, the covariate
+  effects are extrapolated.
+- **Differences between the populations:** a difference between the new and
+  the old population that is not described by a covariate of the model is not
+  in the predictions. Disease status is an example when every subject of the
+  model data was a patient and the new study is in healthy volunteers. A bias
+  in the VPC is then expected.
+- **Typical values:** the mean EBE of each parameter in the new subjects, from
+  the run with `MAX=0`, is a measure of how well the typical values hold for the
+  new population. For a parameter with exponential random effects, a mean ETA
+  of 0.1 is a typical value about 10% higher than in the model.
+- **Residual error:** with an assay or a sampling design that differs from
+  those of the old studies, the residual error can differ, and with it the
+  spread in the VPC, without any change in the variability between subjects.
+
+When a check fails, the predictions for the new population are biased, in the
+direction found in the check. The new data can then be added to the data of the
+model, with a covariate or a study effect for the difference, and the model
+fitted again.

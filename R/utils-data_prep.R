@@ -172,6 +172,78 @@ prepareAndValidateData <- function(dataFile, baseModelFile, covariates, quiet = 
   dataRecord
 }
 
+#' The first record of each subject, as NONMEM reads the data
+#'
+#' NONMEM starts a new subject when the ID changes from one record to the
+#' next, so an ID on two runs of records that are not next to each other is
+#' two subjects.
+#'
+#' @param ids The ID column, one value per record.
+#' @return A logical vector, `TRUE` on the first record of each subject.
+#' @keywords internal
+#' @noRd
+.fremFirstRecords <- function(ids) {
+  n <- length(ids)
+  if (n == 0) {
+    return(logical(0))
+  }
+  c(TRUE, ids[-1] != ids[-n])
+}
+
+#' The IDs used by more than one subject
+#' @param ids The ID column, one value per record.
+#' @return The IDs on more than one run of records, each once.
+#' @keywords internal
+#' @noRd
+.fremSharedIds <- function(ids) {
+  subjIds <- ids[.fremFirstRecords(ids)]
+  unique(subjIds[duplicated(subjIds)])
+}
+
+#' An ID of its own for each subject of a data set of new subjects
+#'
+#' The subjects get new IDs, 1, 2, ... above the largest ID in the `.phi`
+#' file of the FREM fit, when an ID is used by two subjects or is also an ID
+#' of the FREM fit; otherwise the IDs are kept. The original IDs are added in
+#' the column `ORIGID`.
+#'
+#' @param data The data set, with the ID column named `ID`.
+#' @param phiFile The `.phi` file of the FREM fit, or `NULL`.
+#' @return `data` with new IDs where needed and the column `ORIGID`.
+#' @keywords internal
+#' @noRd
+.fremUniqueIds <- function(data, phiFile) {
+  if ("ORIGID" %in% names(data)) {
+    stop("createFFEMdata: `uniqueIDs = TRUE` adds a column ORIGID with the original IDs, ",
+      "and the data already has a column with that name.",
+      call. = FALSE
+    )
+  }
+  if (!is.null(phiFile) && file.exists(phiFile)) {
+    fitIds <- getPhi(phiFile, warn = FALSE)$ID
+  } else {
+    warning("createFFEMdata: the FREM model has no .phi file (", phiFile, "), so the IDs of `dataFile` ",
+      "could not be compared with those of the FREM fit.",
+      call. = FALSE
+    )
+    fitIds <- numeric(0)
+  }
+
+  firstRec <- .fremFirstRecords(data$ID)
+  subj <- cumsum(firstRec)
+  subjIds <- data$ID[firstRec]
+  data$ORIGID <- data$ID
+  if (anyDuplicated(subjIds) > 0 || any(subjIds %in% fitIds)) {
+    offset <- if (length(fitIds) > 0) 10^ceiling(log10(max(fitIds) + 1)) else 0
+    data$ID <- offset + subj
+    message(
+      "createFFEMdata: the subjects of `dataFile` get new IDs, from ", offset + 1, " to ",
+      offset + max(subj), ". The original IDs are in the column ORIGID."
+    )
+  }
+  data
+}
+
 #' Where a FREM data set is written
 #'
 #' @param outputDir The directory of the FREM model.

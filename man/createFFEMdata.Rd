@@ -24,7 +24,8 @@ createFFEMdata(
   dfext = NULL,
   missVal = -99,
   omegaToData = FALSE,
-  keepDoseOnlySubjects = FALSE,
+  keepDoseOnlySubjects = uniqueIDs,
+  uniqueIDs = FALSE,
   ...
 )
 }
@@ -101,13 +102,24 @@ $EST.}
 \item{omegaToData}{Logical. If \code{TRUE}, the variance-covariance matrix elements
 are appended to the output dataset as V-columns (e.g., V11, V21). Defaults to \code{FALSE}.}
 
-\item{keepDoseOnlySubjects}{Logical. If \code{FALSE} (default), the FFEM data set
-keeps the subjects of the FREM fit, as listed in the \code{.phi} file of the
-FREM model, so that it has the same subjects as the FREM data set. A FREM
+\item{keepDoseOnlySubjects}{Logical. If \code{FALSE}, the FFEM data set keeps
+the subjects of the FREM fit, as listed in the \code{.phi} file of the FREM
+model, so that it has the same subjects as the FREM data set. A FREM
 model from \code{\link[=createFREMmodel]{createFREMmodel()}} leaves out subjects without observations,
 such as subjects with only dose records, unless its own
 \code{keepDoseOnlySubjects} is \code{TRUE}. Without a \code{.phi} file, every subject is
-kept, with a warning. If \code{TRUE}, every subject of \code{dataFile} is kept.}
+kept, with a warning. If \code{TRUE}, every subject of \code{dataFile} is kept. The
+default is the value of \code{uniqueIDs}, so \code{FALSE} unless \code{uniqueIDs = TRUE};
+\code{FALSE} together with \code{uniqueIDs = TRUE} is an error.}
+
+\item{uniqueIDs}{Logical. If \code{TRUE}, \code{dataFile} is taken to hold new
+subjects, such as the subjects of studies the FREM model was not fitted
+to, and each subject gets an ID of its own: every subject is kept, the
+subjects get new IDs above the largest ID of the FREM fit if an ID is used
+by two subjects or is also an ID of the FREM fit, and the original IDs are
+kept in a column \code{ORIGID} after the FFEM columns. The data must not have a
+column \code{ORIGID} already. Details are in the section "Data sets of new
+subjects" of \code{\link[=createFFEMdata]{createFFEMdata()}}. Default \code{FALSE}.}
 
 \item{...}{Additional arguments passed on to \code{getFileNames()}.}
 }
@@ -148,6 +160,36 @@ NM-TRAN model file.) If IGNORE statements are used in original model file and
 \code{filterString} is not specified, then the resulting FFEM data set will have
 the same number of rows as the the original data set.
 }
+\section{Data sets of new subjects}{
+
+
+An FFEM data set can also be made for subjects the FREM model was not fitted
+to, such as the subjects of new studies, for predictions or a visual
+predictive check (VPC) of those studies. Use \code{uniqueIDs = TRUE} for such a
+data set. Two problems with the IDs are then avoided:
+\itemize{
+\item \strong{IDs shared by two subjects:} the covariate effects are matched to the
+records by ID, so two subjects with the same ID, for example in two
+studies, would both get the covariate effects of the first subject.
+\item \strong{IDs of the FREM fit:} with the default \code{keepDoseOnlySubjects = FALSE},
+only the subjects whose ID is in the \code{.phi} file of the FREM fit are kept,
+so a new subject would be kept only if the ID happened to be an ID of the
+fit.
+}
+
+With \code{uniqueIDs = TRUE}, every subject of \code{dataFile} is kept. The subjects
+get new IDs if any ID is used by two subjects or is also an ID of the FREM
+fit; the new IDs are numbered from above the largest ID of the FREM fit, from
+1001 when the largest ID is 760. The original IDs are kept in a column
+\code{ORIGID}, after the FFEM columns. A subject is a run of consecutive records
+with the same ID, as NONMEM reads the data, so two subjects with the same ID
+on adjacent records are one subject.
+
+With \code{uniqueIDs = FALSE}, an ID used by more than one subject gives a
+warning. The deep dive "Predicting New Data with a FREM Model" has an
+example.
+}
+
 \section{Side effetcs}{
 
 
