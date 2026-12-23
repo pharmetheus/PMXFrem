@@ -36,6 +36,7 @@ updateFREMmodel(
   keepDoseOnlySubjects = FALSE,
   roundMeanTo = NULL,
   fixTheta = TRUE,
+  logtCovs = NULL,
   sortFREMDataset = NULL,
   strFREMData = NULL,
   strFFEMData = NULL,
@@ -155,6 +156,11 @@ fewer than 2 decimals, so 0.004321 is written as 0.00432 and 86.857 as
 86.86. A number is the number of decimals.}
 
 \item{fixTheta}{Logical. Should initial THETA estimates for covariates without missing values be fixed? Defaults to TRUE.}
+
+\item{logtCovs}{Character vector. Names of the continuous covariates that are
+log-transformed (natural log) in the FREM data set. Covariates in
+\code{cstrContCovsToAdd} are added on the log scale. For subjects that are added,
+name the covariates of the FREM model that are already on the log scale.}
 
 \item{sortFREMDataset}{Deprecated.}
 

@@ -34,6 +34,7 @@
 #'   fewer than 2 decimals, so 0.004321 is written as 0.00432 and 86.857 as
 #'   86.86. A number is the number of decimals.
 #' @param fixTheta Logical. Should initial THETA estimates for covariates without missing values be fixed? Defaults to TRUE.
+#' @param logtCovs Names of the continuous covariates to log-transform. Their columns in `dfData` are not changed.
 #' @param quiet A logical flag to suppress printed messages. Defaults to FALSE.
 #'
 #' @return A list containing four elements:
@@ -59,6 +60,7 @@ prepareNewCovariates <- function(dfData,
                                  roundMeanTo = NULL,
                                  missVal = -99,
                                  fixTheta = TRUE,
+                                 logtCovs = NULL,
                                  quiet = FALSE) {
   printq <- function(str, quiet) {
     if (!quiet) print(str)
@@ -112,6 +114,7 @@ prepareNewCovariates <- function(dfData,
 
         tmp <- dfData[dfData[[strCov]] != missVal, ]
         tmp <- tmp[!duplicated(tmp[[strID]]), c(strID, strCov)]
+        if (strCov %in% logtCovs) tmp[[strCov]] <- .fremLogCov(tmp[[strCov]], strCov)
         iFremType <- iFremType + iFremTypeIncrease
         calculated_mean <- .fremRoundMean(mean(tmp[[strCov]], na.rm = TRUE), roundMeanTo)
         l <- list(Name = strCov, Mean = calculated_mean, Var = var(tmp[[strCov]]), Fremtype = iFremType, Fix = shouldFix)
