@@ -154,7 +154,7 @@ createFREMmodel_phase1 <- function(runno = NULL,
     }
   } else {
     if (!is.null(logtCovs) && firstCovariateName %in% logtCovs) {
-      covValues <- log(covValues)
+      covValues <- .fremLogCov(covValues, firstCovariateName)
     }
     initialCovariateInfo[[1]] <- covInfo(firstCovariateName, covValues, 100)
   }

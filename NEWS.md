@@ -1,5 +1,24 @@
 # PMXFrem (development version)
 
+## Log-transformed covariates
+
+`createFREMmodel()` now log-transforms every covariate named in `logtCovs`. In
+versions 2.0.0 to 2.5.1, only the first covariate in `covariates` could be
+log-transformed. Any other covariate named in `logtCovs` stayed on the original
+scale, without a warning, in the FREM data set and in the initial values. To
+check an existing model, look at the THETA for the covariate mean, with the
+comment `TV_WT` for WT. For a mean weight near 85 kg, the THETA is about 4.4 on
+the log scale.
+
+`createFREMmodel()` now stops with an error when a categorical covariate is
+named in `logtCovs`, and warns when a covariate named there is not in
+`covariates`.
+
+`updateFREMmodel()` has the new argument `logtCovs`, for covariates to
+log-transform when they are added, and for covariates already on the log scale
+when subjects are added. Log-transformed covariates must be on the log scale in
+the data for `createFFEMmodel()` and in `dfCovs` for `getForestDFFREM()`.
+
 ## Comparing a FREM and an SCM Forest plot in one call
 
 `compareFREMSCM()` draws the Forest plot of a model built by stepwise

@@ -34,3 +34,46 @@
 .fremCovHasMissing <- function(df, cov, strID = "ID", missVal = -99) {
   length(.fremCovFirstValues(df, cov, strID, missVal)) < length(unique(df[[strID]]))
 }
+
+#' The natural log of a covariate
+#'
+#' @param x The covariate values, without missing values.
+#' @param cov The name of the covariate, for the error message.
+#' @return `log(x)`. Stops when a value is 0 or less.
+#' @keywords internal
+#' @noRd
+.fremLogCov <- function(x, cov) {
+  if (any(x <= 0, na.rm = TRUE)) {
+    stop("Cannot apply log-transformation to covariate ", cov, " because it contains values <= 0.", call. = FALSE)
+  }
+  log(x)
+}
+
+#' Check the names in `logtCovs`
+#'
+#' Stops on a categorical covariate, and warns about a name that is not a
+#' covariate of the model, because the user expects it to be log-transformed.
+#'
+#' @param logtCovs The names of the covariates to log-transform, or `NULL`.
+#' @param covariates The names of all covariates.
+#' @param catCovs The names of the categorical covariates.
+#' @return The names in `logtCovs` that are in `covariates`.
+#' @keywords internal
+#' @noRd
+.fremCheckLogtCovs <- function(logtCovs, covariates, catCovs) {
+  categorical <- intersect(logtCovs, catCovs)
+  if (length(categorical) > 0) {
+    stop("`logtCovs` names ", paste(categorical, collapse = ", "),
+      ", which is categorical. Only continuous covariates can be log-transformed.",
+      call. = FALSE
+    )
+  }
+  unknown <- setdiff(logtCovs, covariates)
+  if (length(unknown) > 0) {
+    warning("`logtCovs` names ", paste(unknown, collapse = ", "),
+      ", which is not a covariate of the FREM model and is ignored.",
+      call. = FALSE
+    )
+  }
+  intersect(logtCovs, covariates)
+}
