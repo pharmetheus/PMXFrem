@@ -87,37 +87,69 @@ test_that("a variance of 0 or a negative THETA is not a reason to drop a sample"
   expect_equal(nrow(res$Samples), nrow(read.csv(zero)))
 })
 
-test_that("the warning says so when more than half of the samples are dropped", {
-  here <- environment()
-  dropTo <- function(nLeft) {
-    bootstrapCopy(function(x) {
-      x[[sigmaCol]][-seq_len(nLeft)] <- -0.01
-      x
-    }, env = here)
-  }
+## A file in which only the first `nLeft` samples have no negative variance
+dropTo <- function(nLeft, env = parent.frame()) {
+  bootstrapCopy(function(x) {
+    x[[sigmaCol]][seq_len(nrow(x)) > nLeft] <- -0.01
+    x
+  }, env = env)
+}
+
+test_that("everything calculated from the samples is NA when more than half of the samples are dropped", {
   nAll <- nrow(read.csv(dropTo(1)))
+  complete <- list(RSE = parTable(dropTo(nAll)), CI = parTable(dropTo(nAll), uncertainty = "CI"))
 
-  few <- capture_warnings(res <- parTable(dropTo(5)))
-  expect_length(few, 1)
-  expect_match(few, "more than half", fixed = TRUE)
-  expect_equal(nrow(res$Samples), 5)
+  ## 1 and 0: too few samples for an RSE is not an error
+  for (nLeft in c(ceiling(nAll / 2) - 1, 1, 0)) {
+    for (uncertainty in c("RSE", "CI")) {
+      warnings <- capture_warnings(res <- parTable(dropTo(nLeft), uncertainty = uncertainty))
+      expect_length(warnings, 1)
+      expect_match(warnings, paste0("Dropped ", nAll - nLeft, " of ", nAll, " sampled"), fixed = TRUE)
+      expect_match(warnings, "are NA, because more than half", fixed = TRUE)
 
-  most <- capture_warnings(parTable(dropTo(ceiling(nAll / 2))))
-  expect_length(most, 1)
-  expect_false(grepl("more than half", most, fixed = TRUE))
+      column <- if (uncertainty == "RSE") "RSE (%)" else "90% CI"
+      expect_true(all(is.na(res$parameterTable[[column]])))
+      sampled <- if (uncertainty == "RSE") c("SD", "RSE (%)") else c("CI_Lower", "CI_Upper")
+      expect_true(all(is.na(res$coefficientTable_long[c(sampled, "Uncertainty")])))
+      wide <- res$coefficientTable_wide
+      isUncertainty <- grepl(paste0(" ", if (uncertainty == "RSE") "RSE" else column, "$"), names(wide))
+      expect_equal(sum(isUncertainty), 3)
+      expect_true(all(is.na(wide[isUncertainty])))
+
+      expect_true(is.na(res$Condition))
+
+      ## The estimates and the samples that are left are still returned
+      expect_false(anyNA(wide[!isUncertainty]))
+      ref <- complete[[uncertainty]]
+      expect_equal(res$parameterTable$Estimate, ref$parameterTable$Estimate)
+      expect_equal(res$coefficientTable_long$Estimate, ref$coefficientTable_long$Estimate)
+      ## The tables have the columns and types of a table without dropped samples
+      for (table in c("parameterTable", "coefficientTable_long", "coefficientTable_wide")) {
+        expect_equal(sapply(res[[table]], class), sapply(ref[[table]], class))
+      }
+      expect_equal(nrow(res$Samples), nLeft)
+    }
+  }
 })
 
-test_that("fewer than two samples without a negative variance is an error", {
-  one <- bootstrapCopy(function(x) {
-    x[[sigmaCol]][-1] <- -0.01
-    x
-  })
-  nAll <- nrow(read.csv(one))
-  expect_error(
-    parTable(one),
-    paste0(nAll - 1, " of ", nAll, " sampled parameter vectors have a negative variance (SIGMA1)"),
-    fixed = TRUE
-  )
+test_that("RSEs are given when exactly half of the samples are dropped", {
+  nAll <- nrow(read.csv(dropTo(1)))
+  expect_equal(nAll %% 2, 0)
+  warnings <- capture_warnings(res <- parTable(dropTo(nAll / 2)))
+  expect_length(warnings, 1)
+  expect_match(warnings, paste0("Dropped ", nAll / 2, " of ", nAll, " sampled"), fixed = TRUE)
+  expect_false(grepl("NA", warnings, fixed = TRUE))
+  expect_false(anyNA(res$parameterTable))
+  expect_false(anyNA(res$coefficientTable_long))
+  expect_false(is.na(res$Condition))
+})
+
+test_that("a single sample left of two gives NA and a warning that says why", {
+  samples <- data.frame(OMEGA1 = c(0.1, -1))
+  warnings <- capture_warnings(valid <- .fremValidVariances(samples, TRUE, drawn = FALSE))
+  expect_equal(valid$keep, c(TRUE, FALSE))
+  expect_false(valid$enough)
+  expect_match(warnings, "are NA, because fewer than two", fixed = TRUE)
 })
 
 test_that("a bootstrap is advised only for samples drawn from a normal distribution", {
@@ -125,11 +157,9 @@ test_that("a bootstrap is advised only for samples drawn from a normal distribut
   isVariance <- c(FALSE, TRUE)
   advice <- "Use the parameter vectors of a bootstrap"
 
-  drawn <- capture_warnings(keep <- .fremValidVariances(samples, isVariance, drawn = TRUE))
-  expect_equal(keep, c(TRUE, FALSE, FALSE, FALSE, TRUE))
+  drawn <- capture_warnings(valid <- .fremValidVariances(samples, isVariance, drawn = TRUE))
+  expect_equal(valid$keep, c(TRUE, FALSE, FALSE, FALSE, TRUE))
   expect_match(drawn, advice, fixed = TRUE)
   given <- capture_warnings(.fremValidVariances(samples, isVariance, drawn = FALSE))
   expect_false(grepl(advice, given, fixed = TRUE))
-
-  expect_error(.fremValidVariances(samples[-1, ], isVariance, drawn = TRUE), advice, fixed = TRUE)
 })

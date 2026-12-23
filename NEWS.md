@@ -11,8 +11,10 @@ default). On the variance scale, the RSE could be far too large, without a
 warning.
 
 Dropped samples are also left out of the coefficient tables and of `Samples`
-and `Condition` in the returned list. The function stops with an error when
-fewer than two samples are left. Tables are unchanged when no sample has a
+and `Condition` in the returned list. When more than half of the samples are
+dropped, `Condition` and the RSEs and confidence intervals in the parameter
+table and in the coefficient tables are `NA`, and the warning says so. The
+estimates are always reported. Tables are unchanged when no sample has a
 negative variance. What to do when many samples are dropped is described in
 `?fremParameterTable`.
 

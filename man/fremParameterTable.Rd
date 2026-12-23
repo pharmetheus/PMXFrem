@@ -162,22 +162,23 @@ With \code{includeRSE = TRUE}, \code{fremParameterTable()} calculates relative
 standard errors and confidence intervals from sampled parameter vectors
 (samples). A sample with a negative variance is dropped, because no model
 can have one. A warning gives the number of dropped samples and the
-negative OMEGAs and SIGMAs of the parameter table. Dropped samples are left
-out of all tables and of \code{Samples} and \code{Condition} (the condition number)
-in the returned list. The function stops with an error when fewer than two
-samples are left.
+negative OMEGAs and SIGMAs of the parameter table. Dropped samples are
+left out of all tables and of \code{Samples} and \code{Condition} (the condition
+number) in the returned list.
 
-For a parameter in the coefficient tables, the OMEGA in the parameter table
-is the variance left when the covariates in \code{availCov} are known. That
-OMEGA can be negative although every variance in the sample is positive,
-because a covariance matrix drawn from a normal distribution need not be
-positive definite.
+For a parameter in the coefficient tables, the OMEGA in the parameter
+table is the variance left when the covariates in \code{availCov} are known.
+That OMEGA can be negative although every variance in the sample is
+positive, because a covariance matrix drawn from a normal distribution
+need not be positive definite.
 
-One dropped sample of 175 is not a cause for concern, but there is no fixed
-limit. When more than half of the samples are dropped, the relative
-standard errors and confidence intervals are not reliable, and the warning
+One dropped sample of 175 is not a cause for concern, but there is no
+fixed limit for when to be concerned. When more than half of the samples
+are dropped, the estimates are still reported, but the relative standard
+errors, the confidence intervals and \code{Condition} are \code{NA}, and the warning
 says so. A normal distribution then does not describe the uncertainty of
-the model. Instead, use the samples of a bootstrap or a sampling importance
+the model, and the samples that are left are a selection of the samples.
+Instead, use the samples of a bootstrap or a sampling importance
 resampling (SIR) as they are, with the PsN raw results file in \code{bsFile}.
 For the bootstrap only, also set \code{n = NULL}.
 }

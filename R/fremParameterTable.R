@@ -69,22 +69,23 @@
 #' standard errors and confidence intervals from sampled parameter vectors
 #' (samples). A sample with a negative variance is dropped, because no model
 #' can have one. A warning gives the number of dropped samples and the
-#' negative OMEGAs and SIGMAs of the parameter table. Dropped samples are left
-#' out of all tables and of `Samples` and `Condition` (the condition number)
-#' in the returned list. The function stops with an error when fewer than two
-#' samples are left.
+#' negative OMEGAs and SIGMAs of the parameter table. Dropped samples are
+#' left out of all tables and of `Samples` and `Condition` (the condition
+#' number) in the returned list.
 #'
-#' For a parameter in the coefficient tables, the OMEGA in the parameter table
-#' is the variance left when the covariates in `availCov` are known. That
-#' OMEGA can be negative although every variance in the sample is positive,
-#' because a covariance matrix drawn from a normal distribution need not be
-#' positive definite.
+#' For a parameter in the coefficient tables, the OMEGA in the parameter
+#' table is the variance left when the covariates in `availCov` are known.
+#' That OMEGA can be negative although every variance in the sample is
+#' positive, because a covariance matrix drawn from a normal distribution
+#' need not be positive definite.
 #'
-#' One dropped sample of 175 is not a cause for concern, but there is no fixed
-#' limit. When more than half of the samples are dropped, the relative
-#' standard errors and confidence intervals are not reliable, and the warning
+#' One dropped sample of 175 is not a cause for concern, but there is no
+#' fixed limit for when to be concerned. When more than half of the samples
+#' are dropped, the estimates are still reported, but the relative standard
+#' errors, the confidence intervals and `Condition` are `NA`, and the warning
 #' says so. A normal distribution then does not describe the uncertainty of
-#' the model. Instead, use the samples of a bootstrap or a sampling importance
+#' the model, and the samples that are left are a selection of the samples.
+#' Instead, use the samples of a bootstrap or a sampling importance
 #' resampling (SIR) as they are, with the PsN raw results file in `bsFile`.
 #' For the bootstrap only, also set `n = NULL`.
 #'
@@ -322,18 +323,18 @@ fremParameterTable <- function(runno = NULL,
 
     ## Also when the variances are not turned into SDs: a sample with a negative
     ## variance has no valid covariance matrix, and its values can be far off.
-    keep <- .fremValidVariances(
+    valid <- .fremValidVariances(
       fremParRses,
       isVariance = retList$parameterTable$Type %in% c("OMEGA", "SIGMA"),
       drawn = !is.null(n)
     )
-    fremParRses <- fremParRses[keep, , drop = FALSE]
+    fremParRses <- fremParRses[valid$keep, , drop = FALSE]
     rownames(fremParRses) <- NULL
-    coeff_samples <- coeff_samples[, , keep, drop = FALSE]
+    coeff_samples <- coeff_samples[, , valid$keep, drop = FALSE]
 
     # Condition Number Logic
     col_sds <- sapply(fremParRses, sd, na.rm = TRUE)
-    fremParRses_for_cor <- fremParRses[, col_sds > 1e-9, drop = FALSE]
+    fremParRses_for_cor <- fremParRses[, valid$enough & col_sds > 1e-9, drop = FALSE]
     if (ncol(fremParRses_for_cor) > 1) {
       correlation_matrix <- suppressWarnings(cor(fremParRses_for_cor))
       if (anyNA(correlation_matrix) || any(is.infinite(correlation_matrix))) {
@@ -380,7 +381,8 @@ fremParameterTable <- function(runno = NULL,
     if (uncertainty == "RSE") {
       sampleMeans <- fremParRses %>% dplyr::summarise_all(mean)
       sampleSD <- fremParRses %>% dplyr::summarise_all(sd)
-      retList$parameterTable$`RSE (%)` <- signif(as.numeric(abs(100 * sampleSD / sampleMeans)), sigDigs)
+      unc_col <- "RSE (%)"
+      retList$parameterTable[[unc_col]] <- signif(as.numeric(abs(100 * sampleSD / sampleMeans)), sigDigs)
 
       coeff_mean <- apply(coeff_samples, c(1, 2), mean, na.rm = TRUE)
       coeff_sd <- apply(coeff_samples, c(1, 2), sd, na.rm = TRUE)
@@ -395,8 +397,8 @@ fremParameterTable <- function(runno = NULL,
 
       ci_lower <- as.numeric(apply(fremParRses, 2, quantile, probs = alpha / 2, na.rm = TRUE))
       ci_upper <- as.numeric(apply(fremParRses, 2, quantile, probs = 1 - (alpha / 2), na.rm = TRUE))
-      ci_col_name <- sprintf("%g%% CI", ciLevel * 100)
-      retList$parameterTable[[ci_col_name]] <- sprintf(fmt_base_ci, signif(ci_lower, sigDigs), signif(ci_upper, sigDigs))
+      unc_col <- sprintf("%g%% CI", ciLevel * 100)
+      retList$parameterTable[[unc_col]] <- sprintf(fmt_base_ci, signif(ci_lower, sigDigs), signif(ci_upper, sigDigs))
 
       coeff_long$CI_Lower <- signif(as.vector(apply(coeff_samples, c(1, 2), quantile, probs = alpha / 2, na.rm = TRUE)), sigDigs)
       coeff_long$CI_Upper <- signif(as.vector(apply(coeff_samples, c(1, 2), quantile, probs = 1 - (alpha / 2), na.rm = TRUE)), sigDigs)
@@ -404,6 +406,13 @@ fremParameterTable <- function(runno = NULL,
       coeff_long$Estimate_String <- sprintf(fmt_val, signif(coeff_long$Estimate, sigDigs))
       coeff_long$Uncertainty <- sprintf(fmt_base_ci, coeff_long$CI_Lower, coeff_long$CI_Upper)
       unc_label <- sprintf("%g%% CI", ciLevel * 100)
+    }
+
+    ## The columns and their types stay, so that the tables look as always
+    if (!valid$enough) {
+      retList$parameterTable[[unc_col]][] <- NA
+      sampled_cols <- setdiff(names(coeff_long), c("Parameter", "Covariate", "Estimate", "Estimate_String"))
+      coeff_long[sampled_cols] <- lapply(coeff_long[sampled_cols], function(x) replace(x, TRUE, NA))
     }
 
     # Pivot into separated wide format
@@ -508,43 +517,41 @@ fremParameterTable <- function(runno = NULL,
 ##
 ## `samples` has one row per parameter vector and one column per row of the
 ## parameter table; `isVariance` says which columns are variances, and `drawn`
-## whether the vectors were drawn from a normal distribution. Warns about the
-## vectors to drop, and stops when fewer than two would be left, because an RSE
-## needs two.
+## whether the vectors were drawn from a normal distribution. Returns `keep`,
+## TRUE for the vectors without a negative variance, and `enough`, FALSE when
+## the RSEs, the confidence intervals and the condition number are not to be
+## reported: more than half of the vectors are dropped, or fewer than two are
+## left. Warns when any is dropped.
 .fremValidVariances <- function(samples, isVariance, drawn) {
   negative <- as.matrix(samples[, isVariance, drop = FALSE]) < 0
   ## A missing value is not a negative variance and is left to the caller
   negative[is.na(negative)] <- FALSE
   keep <- rowSums(negative) == 0
   if (all(keep)) {
-    return(keep)
+    return(list(keep = keep, enough = TRUE))
   }
 
   nAll <- length(keep)
   nDropped <- sum(!keep)
-  parameters <- paste(names(samples)[isVariance][colSums(negative) > 0], collapse = ", ")
-  advice <- if (drawn) {
-    paste(
-      " A normal distribution does not describe the uncertainty of this model.",
-      "Use the parameter vectors of a bootstrap or a SIR as they are, with `bsFile` and `n = NULL`."
-    )
+  reason <- if (nDropped > nAll / 2) {
+    "more than half of the vectors were dropped."
+  } else if (nAll - nDropped < 2) {
+    "fewer than two vectors are left."
   }
 
-  if (nAll - nDropped < 2) {
-    stop(nDropped, " of ", nAll, " sampled parameter vectors have a negative variance (", parameters,
-      "). At least two without one are needed for the RSEs and confidence intervals.", advice,
-      call. = FALSE
-    )
-  }
+  parameters <- paste(names(samples)[isVariance][colSums(negative) > 0], collapse = ", ")
   warning("Dropped ", nDropped, " of ", nAll, " sampled parameter vectors with a negative variance (",
     parameters, ").",
-    if (nDropped > nAll / 2) {
-      paste0(
-        " This is more than half of them, so the RSEs and confidence intervals are not reliable.",
-        advice
+    if (!is.null(reason)) {
+      paste0(" The RSEs, confidence intervals and condition number are NA, because ", reason)
+    },
+    if (!is.null(reason) && drawn) {
+      paste(
+        " A normal distribution does not describe the uncertainty of this model.",
+        "Use the parameter vectors of a bootstrap or a SIR as they are, with `bsFile` and `n = NULL`."
       )
     },
     call. = FALSE
   )
-  keep
+  list(keep = keep, enough = is.null(reason))
 }
