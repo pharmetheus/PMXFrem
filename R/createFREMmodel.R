@@ -22,6 +22,11 @@
 #' @param keepMinimalModel Logical. Should the intermediate minimal model files (Phase 1 output) be preserved? Defaults to `FALSE`.
 #' @param catCovs Character vector. Names of the covariates in `covariates` that should be treated as categorical.
 #' @param logtCovs Character vector. Names of continuous covariates in `covariates` that should be log-transformed (natural log).
+#'   The covariates are log-transformed in the FREM data set only. A column kept
+#'   with `cstrKeepCols` stays on the original scale.
+#'   Later steps use the covariates as they are in the data: for a log-transformed
+#'   covariate, give [createFFEMmodel()] data, and [getForestDFFREM()] covariate
+#'   values, on the log scale.
 #' @param IDvar Character. The name of the subject identifier column in the dataset. Defaults to `"ID"`.
 #' @param missVal Numeric. The value representing missing data in the covariates. Defaults to `-99`.
 #' @param fixTheta Logical. Should the initial THETA estimates for the covariates be fixed? Defaults to `TRUE`.
@@ -176,6 +181,8 @@ createFREMmodel <- function(runno = NULL,
     cstrKeepCols <- .fremColumnNames(cstrKeepCols, inputItems)
     keepColsGiven <- .fremColumnNames(keepColsGiven, inputItems)
   }
+
+  logtCovs <- .fremCheckLogtCovs(logtCovs, covariates, catCovs)
 
   # --- Base Model Diagnostics Check (Pre-flight Validation) ---
   fileNames <- getFileNames(runno = runno, modName = modName, modDevDir = modDevDir)
@@ -340,6 +347,7 @@ createFREMmodel <- function(runno = NULL,
       cstrContCovsToAdd = if (length(contCovsToAdd) > 0) contCovsToAdd else NULL,
       cstrCatCovsToAdd = if (length(catCovsToAdd) > 0) catCovsToAdd else NULL,
       cstrCovsToAddOrder = cov_to_add,
+      logtCovs = logtCovs,
       newFremDataFile = finalDataPath,
       strUpdateType = "DataAndModel",
       strID = IDvar,

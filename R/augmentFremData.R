@@ -16,6 +16,7 @@
 #' @param cstrSetToZero A character vector of column names to set to zero when
 #'   creating new covariate records.
 #' @param missVal Numeric. Missing value indicator.
+#' @param logtCovs Names of the continuous covariates that are on the log scale in `dfFREM`.
 #' @param quiet A logical flag to suppress printed messages.
 #'
 #' @return The fully augmented `dfFREM` data frame.
@@ -33,6 +34,7 @@ augmentFremData <- function(dfFREM,
                             iFremTypeIncrease,
                             cstrSetToZero,
                             missVal = -99,
+                            logtCovs = NULL,
                             quiet = FALSE) {
   printq <- function(str, quiet) {
     if (!quiet) print(str)
@@ -133,6 +135,7 @@ augmentFremData <- function(dfFREM,
         dfData$FREMTYPE <- iFremtype
         if (strCov == strCovClean) { # Continuous covariate
           dfData$DV <- dfData[[strCovClean]]
+          if (strCov %in% logtCovs) dfData$DV <- .fremLogCov(dfData$DV, strCov)
           dfData <- dfData[, names(dfFREM)]
           dfAddList[[i]] <- dfData
           printq(paste0("Adding ", nrow(dfData), " continuous covariate values (", strCovClean, ") from ", nrow(dfData[!duplicated(dfData[[strID]]), ]), " individuals as fremtype ", iFremtype), quiet = quiet)
