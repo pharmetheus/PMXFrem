@@ -40,7 +40,12 @@
 #' @param ciLevel A numeric value between 0 and 1 specifying the confidence interval level. Default is 0.90.
 #' @param sigDigs An integer specifying the number of significant digits to use for formatting output estimates and uncertainties. Default is 3.
 #' @param bsFile The name of a PsNbootstrap or sir file raw_results file. To be used for RSE calculations based on bootstrap output.
-#' @param n The number of samples to use in the RSE calculations.
+#' @param n The number of samples (parameter vectors) to draw from a normal
+#'   distribution when `includeRSE = TRUE` (default 175). The covariance
+#'   matrix of the distribution is from the `.cov` file of the model or, with
+#'   `bsFile`, from the bootstrap. With `n = NULL`, the samples of the
+#'   bootstrap in `bsFile` are used as they are. When `bsFile` is the raw
+#'   results file of a sampling importance resampling (SIR), `n` is ignored.
 #' @param seed Integer seed set before the uncertainty sampling, so that RSE and
 #'   CI are reproducible for the same inputs. Defaults to \code{1}. RSE and CI
 #'   are Monte-Carlo quantities computed from \code{n} sampled parameter
@@ -55,8 +60,33 @@
 #' * parameterTable: A data frame with information for the base parameter table.
 #' * coefficientTable_long: A tidy, long-format data frame of the covariate coefficients (optimal for internal reporting APIs).
 #' * coefficientTable_wide: A document-ready wide-format data frame of the covariate coefficients (Covariates x Parameters). Estimates and uncertainties are separated into distinct columns.
-#' * Samples: A data frame with the parameter vector samples used to derive the RSE information.
+#' * Samples: A data frame with the parameter vector samples used to derive the RSE information. Samples dropped for a negative variance are not included.
 #' * Condition: The condition number for the variance-covariance matrix of the parameters.
+#'
+#' @section Samples with a negative variance:
+#'
+#' With `includeRSE = TRUE`, `fremParameterTable()` calculates relative
+#' standard errors and confidence intervals from sampled parameter vectors
+#' (samples). A sample with a negative variance is dropped, because no model
+#' can have one. A warning gives the number of dropped samples and the
+#' negative OMEGAs and SIGMAs of the parameter table. Dropped samples are left
+#' out of all tables and of `Samples` and `Condition` (the condition number)
+#' in the returned list. The function stops with an error when fewer than two
+#' samples are left.
+#'
+#' For a parameter in the coefficient tables, the OMEGA in the parameter table
+#' is the variance left when the covariates in `availCov` are known. That
+#' OMEGA can be negative although every variance in the sample is positive,
+#' because a covariance matrix drawn from a normal distribution need not be
+#' positive definite.
+#'
+#' One dropped sample of 175 is not a cause for concern, but there is no fixed
+#' limit. When more than half of the samples are dropped, the relative
+#' standard errors and confidence intervals are not reliable, and the warning
+#' says so. A normal distribution then does not describe the uncertainty of
+#' the model. Instead, use the samples of a bootstrap or a sampling importance
+#' resampling (SIR) as they are, with the PsN raw results file in `bsFile`.
+#' For the bootstrap only, also set `n = NULL`.
 #'
 #' @export
 #' @seealso [PMXForest::getSamples()] [calcFFEM()] [calcFremShrinkage()]
@@ -290,6 +320,17 @@ fremParameterTable <- function(runno = NULL,
 
     names(fremParRses) <- retList$parameterTable$Parameter
 
+    ## Also when the variances are not turned into SDs: a sample with a negative
+    ## variance has no valid covariance matrix, and its values can be far off.
+    keep <- .fremValidVariances(
+      fremParRses,
+      isVariance = retList$parameterTable$Type %in% c("OMEGA", "SIGMA"),
+      drawn = !is.null(n)
+    )
+    fremParRses <- fremParRses[keep, , drop = FALSE]
+    rownames(fremParRses) <- NULL
+    coeff_samples <- coeff_samples[, , keep, drop = FALSE]
+
     # Condition Number Logic
     col_sds <- sapply(fremParRses, sd, na.rm = TRUE)
     fremParRses_for_cor <- fremParRses[, col_sds > 1e-9, drop = FALSE]
@@ -461,4 +502,49 @@ fremParameterTable <- function(runno = NULL,
   }
 
   return(retList)
+}
+
+## Which sampled parameter vectors have no negative variance.
+##
+## `samples` has one row per parameter vector and one column per row of the
+## parameter table; `isVariance` says which columns are variances, and `drawn`
+## whether the vectors were drawn from a normal distribution. Warns about the
+## vectors to drop, and stops when fewer than two would be left, because an RSE
+## needs two.
+.fremValidVariances <- function(samples, isVariance, drawn) {
+  negative <- as.matrix(samples[, isVariance, drop = FALSE]) < 0
+  ## A missing value is not a negative variance and is left to the caller
+  negative[is.na(negative)] <- FALSE
+  keep <- rowSums(negative) == 0
+  if (all(keep)) {
+    return(keep)
+  }
+
+  nAll <- length(keep)
+  nDropped <- sum(!keep)
+  parameters <- paste(names(samples)[isVariance][colSums(negative) > 0], collapse = ", ")
+  advice <- if (drawn) {
+    paste(
+      " A normal distribution does not describe the uncertainty of this model.",
+      "Use the parameter vectors of a bootstrap or a SIR as they are, with `bsFile` and `n = NULL`."
+    )
+  }
+
+  if (nAll - nDropped < 2) {
+    stop(nDropped, " of ", nAll, " sampled parameter vectors have a negative variance (", parameters,
+      "). At least two without one are needed for the RSEs and confidence intervals.", advice,
+      call. = FALSE
+    )
+  }
+  warning("Dropped ", nDropped, " of ", nAll, " sampled parameter vectors with a negative variance (",
+    parameters, ").",
+    if (nDropped > nAll / 2) {
+      paste0(
+        " This is more than half of them, so the RSEs and confidence intervals are not reliable.",
+        advice
+      )
+    },
+    call. = FALSE
+  )
+  keep
 }

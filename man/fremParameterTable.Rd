@@ -103,7 +103,12 @@ If \code{NULL}, defaults to Par1, Par2, etc. Note: Do not confuse this with \cod
 
 \item{bsFile}{The name of a PsNbootstrap or sir file raw_results file. To be used for RSE calculations based on bootstrap output.}
 
-\item{n}{The number of samples to use in the RSE calculations.}
+\item{n}{The number of samples (parameter vectors) to draw from a normal
+distribution when \code{includeRSE = TRUE} (default 175). The covariance
+matrix of the distribution is from the \code{.cov} file of the model or, with
+\code{bsFile}, from the bootstrap. With \code{n = NULL}, the samples of the
+bootstrap in \code{bsFile} are used as they are. When \code{bsFile} is the raw
+results file of a sampling importance resampling (SIR), \code{n} is ignored.}
 
 \item{availCov}{\code{"all"} (the default) or the names of the covariates in the
 coefficient table. The coefficients are those of the FFEM with only these
@@ -140,7 +145,7 @@ A list of five components:
 \item parameterTable: A data frame with information for the base parameter table.
 \item coefficientTable_long: A tidy, long-format data frame of the covariate coefficients (optimal for internal reporting APIs).
 \item coefficientTable_wide: A document-ready wide-format data frame of the covariate coefficients (Covariates x Parameters). Estimates and uncertainties are separated into distinct columns.
-\item Samples: A data frame with the parameter vector samples used to derive the RSE information.
+\item Samples: A data frame with the parameter vector samples used to derive the RSE information. Samples dropped for a negative variance are not included.
 \item Condition: The condition number for the variance-covariance matrix of the parameters.
 }
 }
@@ -150,6 +155,33 @@ including the calculation of the appropriate omega prims given the covariates
 to take into account. It also computes the covariate coefficients (Individual
 Covariate Effects) mapping each covariate to each structural parameter.
 }
+\section{Samples with a negative variance}{
+
+
+With \code{includeRSE = TRUE}, \code{fremParameterTable()} calculates relative
+standard errors and confidence intervals from sampled parameter vectors
+(samples). A sample with a negative variance is dropped, because no model
+can have one. A warning gives the number of dropped samples and the
+negative OMEGAs and SIGMAs of the parameter table. Dropped samples are left
+out of all tables and of \code{Samples} and \code{Condition} (the condition number)
+in the returned list. The function stops with an error when fewer than two
+samples are left.
+
+For a parameter in the coefficient tables, the OMEGA in the parameter table
+is the variance left when the covariates in \code{availCov} are known. That
+OMEGA can be negative although every variance in the sample is positive,
+because a covariance matrix drawn from a normal distribution need not be
+positive definite.
+
+One dropped sample of 175 is not a cause for concern, but there is no fixed
+limit. When more than half of the samples are dropped, the relative
+standard errors and confidence intervals are not reliable, and the warning
+says so. A normal distribution then does not describe the uncertainty of
+the model. Instead, use the samples of a bootstrap or a sampling importance
+resampling (SIR) as they are, with the PsN raw results file in \code{bsFile}.
+For the bootstrap only, also set \code{n = NULL}.
+}
+
 \examples{
 
 if (requireNamespace("kableExtra", quietly = TRUE)) {

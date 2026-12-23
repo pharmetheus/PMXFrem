@@ -1,3 +1,21 @@
+# PMXFrem 2.5.1
+
+## Negative variances in the samples of `fremParameterTable()`
+
+With `includeRSE = TRUE`, `fremParameterTable()` calculates relative standard
+errors (RSEs) and confidence intervals from sampled parameter vectors
+(samples). A sample with a negative variance is now dropped. A warning gives
+the number of dropped samples and the OMEGAs and SIGMAs that were negative.
+Before, one such sample made the RSE `NA` on the standard deviation scale (the
+default). On the variance scale, the RSE could be far too large, without a
+warning.
+
+Dropped samples are also left out of the coefficient tables and of `Samples`
+and `Condition` in the returned list. The function stops with an error when
+fewer than two samples are left. Tables are unchanged when no sample has a
+negative variance. What to do when many samples are dropped is described in
+`?fremParameterTable`.
+
 # PMXFrem 2.5.0
 
 ## A reference subject at any level of a categorical covariate
