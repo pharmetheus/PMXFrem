@@ -14,6 +14,26 @@ pair of effects relative to 1 is described, with effects in opposite
 directions first. The deep dive "Reconciling FREM and SCM Forest Plots" uses
 the function on the SCM and FREM models of the PMXForest example data.
 
+# PMXFrem 2.5.1
+
+## Negative variances in the samples of `fremParameterTable()`
+
+With `includeRSE = TRUE`, `fremParameterTable()` calculates relative standard
+errors (RSEs) and confidence intervals from sampled parameter vectors
+(samples). A sample with a negative variance is now dropped. A warning gives
+the number of dropped samples and the OMEGAs and SIGMAs that were negative.
+Before, one such sample made the RSE `NA` on the standard deviation scale (the
+default). On the variance scale, the RSE could be far too large, without a
+warning.
+
+Dropped samples are also left out of the coefficient tables and of `Samples`
+and `Condition` in the returned list. When more than half of the samples are
+dropped, `Condition` and the RSEs and confidence intervals in the parameter
+table and in the coefficient tables are `NA`, and the warning says so. The
+estimates are always reported. Tables are unchanged when no sample has a
+negative variance. What to do when many samples are dropped is described in
+`?fremParameterTable`.
+
 # PMXFrem 2.5.0
 
 ## A reference subject at any level of a categorical covariate
