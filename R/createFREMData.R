@@ -268,10 +268,7 @@ createFREMData <- function(dataFile,
 
       if (nrow(dfDVData) > 0) {
         if (!is.null(logtCovs) && cov_name %in% logtCovs) {
-          if (any(dfDVData[[cov_name]] <= 0)) {
-            stop(paste0("Cannot apply log-transformation to covariate ", cov_name, " because it contains values <= 0."))
-          }
-          dfDVData$DV <- log(dfDVData[[cov_name]])
+          dfDVData$DV <- .fremLogCov(dfDVData[[cov_name]], cov_name)
         } else {
           dfDVData$DV <- dfDVData[[cov_name]]
         }

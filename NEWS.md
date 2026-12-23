@@ -1,5 +1,24 @@
 # PMXFrem (development version)
 
+## Log-transformed covariates
+
+`createFREMmodel()` now log-transforms every covariate named in `logtCovs`. In
+versions 2.0.0 to 2.5.1, only the first covariate in `covariates` could be
+log-transformed. Any other covariate named in `logtCovs` stayed on the original
+scale, without a warning, in the FREM data set and in the initial values. To
+check an existing model, look at the THETA for the covariate mean, with the
+comment `TV_WT` for WT. For a mean weight near 85 kg, the THETA is about 4.4 on
+the log scale.
+
+`createFREMmodel()` now stops with an error when a categorical covariate is
+named in `logtCovs`, and warns when a covariate named there is not in
+`covariates`.
+
+`updateFREMmodel()` has the new argument `logtCovs`, for covariates to
+log-transform when they are added, and for covariates already on the log scale
+when subjects are added. Log-transformed covariates must be on the log scale in
+the data for `createFFEMmodel()` and in `dfCovs` for `getForestDFFREM()`.
+
 ## Comparing a FREM and an SCM Forest plot in one call
 
 `compareFREMSCM()` draws the Forest plot of a model built by stepwise
@@ -28,6 +47,26 @@ Until now, two subjects with the same ID, for example in two studies, got the
 covariate effects of the first subject with that ID. With `uniqueIDs = FALSE`,
 a warning is now given. The new deep dive "Predicting New Data with a FREM
 Model" shows the steps.
+
+# PMXFrem 2.5.1
+
+## Negative variances in the samples of `fremParameterTable()`
+
+With `includeRSE = TRUE`, `fremParameterTable()` calculates relative standard
+errors (RSEs) and confidence intervals from sampled parameter vectors
+(samples). A sample with a negative variance is now dropped. A warning gives
+the number of dropped samples and the OMEGAs and SIGMAs that were negative.
+Before, one such sample made the RSE `NA` on the standard deviation scale (the
+default). On the variance scale, the RSE could be far too large, without a
+warning.
+
+Dropped samples are also left out of the coefficient tables and of `Samples`
+and `Condition` in the returned list. When more than half of the samples are
+dropped, `Condition` and the RSEs and confidence intervals in the parameter
+table and in the coefficient tables are `NA`, and the warning says so. The
+estimates are always reported. Tables are unchanged when no sample has a
+negative variance. What to do when many samples are dropped is described in
+`?fremParameterTable`.
 
 # PMXFrem 2.5.0
 

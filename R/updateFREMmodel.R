@@ -77,6 +77,10 @@
 #'   fewer than 2 decimals, so 0.004321 is written as 0.00432 and 86.857 as
 #'   86.86. A number is the number of decimals.
 #' @param fixTheta Logical. Should initial THETA estimates for covariates without missing values be fixed? Defaults to TRUE.
+#' @param logtCovs Character vector. Names of the continuous covariates that are
+#'   log-transformed (natural log) in the FREM data set. Covariates in
+#'   `cstrContCovsToAdd` are added on the log scale. For subjects that are added,
+#'   name the covariates of the FREM model that are already on the log scale.
 #' @param sortFREMDataset Deprecated.
 #' @param strFREMData Deprecated; use `fremDataFile`.
 #' @param strFFEMData Deprecated; use `dataFile`.
@@ -238,6 +242,7 @@ updateFREMmodel <- function(strFREMModel,
                             keepDoseOnlySubjects = FALSE,
                             roundMeanTo = NULL,
                             fixTheta = TRUE,
+                            logtCovs = NULL,
                             sortFREMDataset = NULL,
                             strFREMData = NULL,
                             strFFEMData = NULL,
@@ -390,6 +395,10 @@ updateFREMmodel <- function(strFREMModel,
     modelState$numOmega <- updatedState$numOmega
     modelState$numTheta <- updatedState$numTheta
 
+    logtCovs <- .fremCheckLogtCovs(logtCovs,
+      covariates = c(covnames$orgCovNames, cstrContCovsToAdd), catCovs = cstrCatCovsToAdd
+    )
+
     # 3b. Prepare New Covariates
     iFremType <- if (nrow(dfFREM) > 0) max(dfFREM$FREMTYPE) else 0
     prepResult <- prepareNewCovariates(
@@ -407,6 +416,7 @@ updateFREMmodel <- function(strFREMModel,
       allowNon01 = allowNon01,
       roundMeanTo = roundMeanTo,
       fixTheta = fixTheta,
+      logtCovs = logtCovs,
       quiet = quiet
     )
     covList <- prepResult$covList
@@ -425,6 +435,7 @@ updateFREMmodel <- function(strFREMModel,
       iFremTypeIncrease = 100,
       cstrSetToZero     = cstrSetToZero,
       missVal           = missVal, # <-- Explicit mapping
+      logtCovs          = logtCovs,
       quiet             = quiet # <-- Explicit mapping
     )
 

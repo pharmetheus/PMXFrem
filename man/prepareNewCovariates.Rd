@@ -19,6 +19,7 @@ prepareNewCovariates(
   roundMeanTo = NULL,
   missVal = -99,
   fixTheta = TRUE,
+  logtCovs = NULL,
   quiet = FALSE
 )
 }
@@ -64,6 +65,8 @@ fewer than 2 decimals, so 0.004321 is written as 0.00432 and 86.857 as
 \item{missVal}{Numeric. Missing value indicator.}
 
 \item{fixTheta}{Logical. Should initial THETA estimates for covariates without missing values be fixed? Defaults to TRUE.}
+
+\item{logtCovs}{Names of the continuous covariates to log-transform. Their columns in \code{dfData} are not changed.}
 
 \item{quiet}{A logical flag to suppress printed messages. Defaults to FALSE.}
 }
