@@ -19,6 +19,16 @@ log-transform when they are added, and for covariates already on the log scale
 when subjects are added. Log-transformed covariates must be on the log scale in
 the data for `createFFEMmodel()` and in `dfCovs` for `getForestDFFREM()`.
 
+## Advice on relative standard errors in FREM parameter tables
+
+The help of `fremParameterTable()` now has advice on relative standard errors
+(RSEs): use the samples of a bootstrap as they are, with the raw results file
+in `bsFile` and `n = NULL`. With PMXForest 1.5.0 or earlier, RSEs from
+samples drawn from a covariance matrix can be several times too large when a
+covariate has a poorly determined variance, or when there are few subjects
+per covariate. The remaining inter-individual variability (IIV) is estimated
+too low with many covariates and few subjects. No calculation has changed.
+
 # PMXFrem 2.5.1
 
 ## Negative variances in the samples of `fremParameterTable()`
