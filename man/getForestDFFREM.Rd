@@ -79,7 +79,9 @@ triggers a warning and is kept. Required when the model file is not given.}
 \item{dfParameters}{A data frame with parameter samples from the uncertainty
 distribution. The vector of final parameter estimates is assumed to be in
 the first row. The column order is assumed the same as in the NONMEM ext
-file except the ITERATION and OBJ columns whichshould not be included.}
+file except the ITERATION and OBJ columns whichshould not be included.
+For advice on which samples to use, see the section "Uncertainty of the
+coefficients and the remaining IIV" in the help of \code{\link[=fremParameterTable]{fremParameterTable()}}.}
 
 \item{runno}{The run number. Must be provided if \code{modName} is NULL. Will be
 used to create NONMEM model and results file names  with the structure

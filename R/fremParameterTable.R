@@ -84,8 +84,11 @@
 #' 1.5.0 or earlier of the package PMXForest, the RSEs of the coefficients and
 #' of the remaining IIV can then be several times too large. These RSEs are
 #' dominated by a few samples in which the covariance matrix of the covariates
-#' is close to singular. The estimates are not affected. Bootstrap and SIR
-#' samples used as they are do not have the problem.
+#' is close to singular. The estimates are not affected. With version 1.6.0 or
+#' later, the RSEs do not have this problem, except when a block of OMEGAs has
+#' an RSE above 100%. The samples are then drawn as in earlier versions, and a
+#' warning is given. Bootstrap and SIR samples used as they are do not have the
+#' problem.
 #'
 #' Either of two causes is enough to make these RSEs too large:
 #'
@@ -98,12 +101,12 @@
 #' problem. A warning about dropped samples is another sign, but the RSEs can
 #' be too large without any warning. A larger `n` does not help.
 #'
-#' With only a `.cov` file, do not rely on the RSEs when either cause is
-#' present. Run a bootstrap, or report confidence intervals of the
-#' coefficients, which can be too wide but are much less affected. In the
-#' included example (14 covariates), the 90% intervals are about 7% too wide
-#' with 760 subjects. They are about 60% too wide with the covariance matrix
-#' scaled to 200 subjects.
+#' With PMXForest 1.5.0 or earlier and only a `.cov` file, do not rely on the
+#' RSEs when either cause is present. Run a bootstrap, or report confidence
+#' intervals of the coefficients, which can be too wide but are much less
+#' affected. With these versions, the 90% intervals in the included example (14
+#' covariates) are about 7% too wide with 760 subjects. They are about 60% too
+#' wide with the covariance matrix scaled to 200 subjects.
 #'
 #' With many covariates and few subjects, the variance of the remaining IIV is
 #' itself estimated too low, by about 7% in simulated data with 200 subjects
