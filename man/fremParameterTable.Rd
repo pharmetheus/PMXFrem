@@ -180,10 +180,13 @@ dominated by a few samples in which the covariance matrix of the covariates
 is close to singular. The estimates are not affected. With version 1.6.0 or
 later, the RSEs do not have this problem, except when a block of OMEGAs has
 an RSE above 100\%. The samples are then drawn as in earlier versions, and a
-warning is given. Bootstrap and SIR samples used as they are do not have the
-problem.
+warning is given. With version 1.6.0 or later, a warning is also given for a
+block of OMEGAs with an RSE above 50\% and up to 100\%. The RSEs of the
+remaining IIV can then be too small instead of too large, and the confidence
+intervals of the remaining IIV too narrow. Bootstrap and SIR samples used as
+they are have neither of the two problems.
 
-Either of two causes is enough to make these RSEs too large:
+Either of two causes is enough to make the RSEs too large:
 \itemize{
 \item A covariate has a poorly determined variance, for example a category with
 few subjects or a skewed laboratory value.
@@ -191,9 +194,9 @@ few subjects or a skewed laboratory value.
 covariates.
 }
 
-An RSE that changes much between two values of \code{seed} is a sign of the
-problem. A warning about dropped samples is another sign, but the RSEs can
-be too large without any warning. A larger \code{n} does not help.
+An RSE that changes much between two values of \code{seed} is a sign of RSEs
+that are too large. A warning about dropped samples is another sign, but the
+RSEs can be too large without any warning. A larger \code{n} does not help.
 
 With PMXForest 1.5.0 or earlier and only a \code{.cov} file, do not rely on the
 RSEs when either cause is present. Run a bootstrap, or report confidence
