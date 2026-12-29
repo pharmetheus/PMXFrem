@@ -8,8 +8,10 @@ resDir <- system.file("extdata", "WorkedExample", package = "PMXFrem")
 ```
 
 ```{r we-options, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, warning = FALSE,
-                      dpi = 200, fig.align = "center")
+knitr::opts_chunk$set(
+  collapse = TRUE, comment = "#>", message = FALSE, warning = FALSE,
+  dpi = 200, fig.align = "center"
+)
 # the HTML page shows every code chunk, the Word document the main ones only
 showAll <- knitr::is_html_output()
 ```
@@ -42,7 +44,7 @@ truthOf <- function(tr, row, par = "CL", digits = 2) num(truthNum(tr, row, par),
 extFinal <- function(run) {
   ext <- getExt(extFile = file.path(resDir, paste0(run, ".ext")))
   ext <- ext[ext$ITERATION == -1000000000, ]
-  ext[nrow(ext), ]   # the last estimation step
+  ext[nrow(ext), ] # the last estimation step
 }
 
 # The flow chart: the left panel holds the covariates of the scm+ model on CL/F, the bottom panel
@@ -54,16 +56,20 @@ flowChart <- function(dfresSCMdef, dfresFREMdef, dfresSCMpar, dfresFREMpar, trut
   colEdge <- "grey35"
   mini <- function(res, truth = NULL) {
     forestWE(res, truth, pars = "CL", base = 6.5, pointSize = 0.9, xlab = "Relative CL/F") +
-      theme(strip.text = element_blank(), legend.position = "none",
-        plot.margin = margin(2, 4, 2, 2), plot.background = element_blank())
+      theme(
+        strip.text = element_blank(), legend.position = "none",
+        plot.margin = margin(2, 4, 2, 2), plot.background = element_blank()
+      )
   }
   boxes <- data.frame(
     xmin = c(27, 2, 53, 2, 53, 22), xmax = c(73, 47, 98, 47, 98, 78),
     ymin = c(91, 76, 76, 42, 42, 1), ymax = c(99, 86, 86, 72, 72, 35),
     edge = c(colEdge, colSCM, colFREM, colSCM, colFREM, colFREM)
   )
-  labs <- data.frame(x = c(50, 24.5, 75.5), y = c(95, 81, 81),
-    label = c(baseText, scmText, fremText))
+  labs <- data.frame(
+    x = c(50, 24.5, 75.5), y = c(95, 81, 81),
+    label = c(baseText, scmText, fremText)
+  )
   heads <- data.frame(
     x = c(24.5, 75.5, 50), y = c(70.4, 70.4, 33.4),
     label = c(
@@ -76,31 +82,47 @@ flowChart <- function(dfresSCMdef, dfresFREMdef, dfresSCMpar, dfresFREMpar, trut
     x = c(40, 60, 24.5, 75.5, 24.5, 75.5), y = c(91, 91, 76, 76, 42, 42),
     xend = c(24.5, 75.5, 24.5, 75.5, 36, 64), yend = c(86, 86, 72, 72, 35, 35)
   )
-  notes <- data.frame(x = c(21, 79), y = c(38.5, 38.5), hjust = c(1, 0),
-    label = c("same reference\nsubject", "condition on the\nscm+ covariates"))
+  notes <- data.frame(
+    x = c(21, 79), y = c(38.5, 38.5), hjust = c(1, 0),
+    label = c("same reference\nsubject", "condition on the\nscm+ covariates")
+  )
   arr <- arrow(length = unit(5, "pt"), type = "closed")
   ggplot() +
-    geom_rect(data = boxes, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-      fill = "white", colour = boxes$edge, linewidth = 0.5) +
-    geom_segment(data = arrows, aes(x = x, y = y, xend = xend, yend = yend),
-      arrow = arr, colour = colEdge, linewidth = 0.4) +
+    geom_rect(
+      data = boxes, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+      fill = "white", colour = boxes$edge, linewidth = 0.5
+    ) +
+    geom_segment(
+      data = arrows, aes(x = x, y = y, xend = xend, yend = yend),
+      arrow = arr, colour = colEdge, linewidth = 0.4
+    ) +
     geom_text(data = labs, aes(x = x, y = y, label = label), size = 2.9, lineheight = 0.95) +
-    geom_text(data = heads, aes(x = x, y = y, label = label), size = 2.6,
-      fontface = "bold", lineheight = 0.95, vjust = 1) +
-    geom_text(data = notes, aes(x = x, y = y, label = label, hjust = hjust),
-      size = 2.4, colour = "grey30", lineheight = 0.95) +
+    geom_text(
+      data = heads, aes(x = x, y = y, label = label), size = 2.6,
+      fontface = "bold", lineheight = 0.95, vjust = 1
+    ) +
+    geom_text(
+      data = notes, aes(x = x, y = y, label = label, hjust = hjust),
+      size = 2.4, colour = "grey30", lineheight = 0.95
+    ) +
     coord_cartesian(xlim = c(0, 100), ylim = c(0, 100), expand = FALSE) +
     theme_void() +
-    annotation_custom(ggplotGrob(mini(list("scm+" = dfresSCMdef[dfresSCMdef$GROUPNAME %in%
-      scmGroupsWE(dfresSCMdef, "CL"), ]))),
-      xmin = 3, xmax = 46, ymin = 42.5, ymax = 67.5) +
-    annotation_custom(ggplotGrob(mini(list(FREM = dfresFREMdef))),
-      xmin = 54, xmax = 97, ymin = 42.5, ymax = 66) +
     annotation_custom(
-      ggplotGrob(forestCompareWE(dfresSCMpar, dfresFREMpar, truthPar, par = "CL", base = 6.5,
-        pointSize = 0.9, xlab = "Relative CL/F", legend = FALSE) +
+      ggplotGrob(mini(list("scm+" = dfresSCMdef[dfresSCMdef$GROUPNAME %in%
+        scmGroupsWE(dfresSCMdef, "CL"), ]))),
+      xmin = 3, xmax = 46, ymin = 42.5, ymax = 67.5
+    ) +
+    annotation_custom(ggplotGrob(mini(list(FREM = dfresFREMdef))),
+      xmin = 54, xmax = 97, ymin = 42.5, ymax = 66
+    ) +
+    annotation_custom(
+      ggplotGrob(forestCompareWE(dfresSCMpar, dfresFREMpar, truthPar,
+        par = "CL", base = 6.5,
+        pointSize = 0.9, xlab = "Relative CL/F", legend = FALSE
+      ) +
         theme(plot.margin = margin(2, 4, 2, 2), plot.background = element_blank())),
-      xmin = 24, xmax = 76, ymin = 1.5, ymax = 28.5)
+      xmin = 24, xmax = 76, ymin = 1.5, ymax = 28.5
+    )
 }
 ```
 
@@ -108,15 +130,17 @@ flowChart <- function(dfresSCMdef, dfresFREMdef, dfresSCMpar, dfresFREMpar, trut
 ## Objects and functions for the numbers in the text; not shown.
 
 # the observations and subjects of the analysis
-nObsWE  <- nrow(tabSCM)
+nObsWE <- nrow(tabSCM)
 nSubjWE <- length(unique(tabSCM$ID))
-stopifnot(nrow(tabFREM) == nObsWE, length(unique(tabFREM$ID)) == nSubjWE,
-          nSubjWE == 507, nObsWE == 2829)
+stopifnot(
+  nrow(tabFREM) == nObsWE, length(unique(tabFREM$ID)) == nSubjWE,
+  nSubjWE == 507, nObsWE == 2829
+)
 baseWE <- dataWE[!duplicated(dataWE$ID), ]
 nHtMissing <- sum(baseWE$HT == -99)
 
 # the log of the scm+ search: one line per candidate model
-scmLog   <- readLines(file.path(resDir, "scm200.dir", "scmlog.txt"))
+scmLog <- readLines(file.path(resDir, "scm200.dir", "scmlog.txt"))
 scmTests <- grep("^[A-Z]+-[0-9] +PVAL", scmLog, value = TRUE)
 nScmFits <- length(scmTests)
 scmTest <- function(model, which = 1) {
@@ -136,29 +160,34 @@ nScmRound <- sum(rawSCM$rounding_errors[rawSCM$model != 0] == 1 & bsSCM$kept)
 
 # agreement of the predictions of the two paths
 corIPRED <- cor(tabSCM$IPRED, tabFREM$IPRED)
-corPRED  <- cor(tabSCM$PRED, tabFREM$PRED)
+corPRED <- cor(tabSCM$PRED, tabFREM$PRED)
 
 # the heights that the FREM model estimates for the subjects without a height
 # record (THETA(7) + ETA(7)), against the true heights of the simulation
 phiLines <- readLines(file.path(resDir, "run211.phi"))
-phiLast  <- read.table(text = phiLines[(max(grep("^TABLE NO", phiLines)) + 1):length(phiLines)],
-                       header = TRUE)   # the last table of the .phi file holds the ETAs
+phiLast <- read.table(
+  text = phiLines[(max(grep("^TABLE NO", phiLines)) + 1):length(phiLines)],
+  header = TRUE
+) # the last table of the .phi file holds the ETAs
 stopifnot(all(phiLast$ID == baseWE$ID))
-htEst  <- extFinal("run211")$THETA7 + phiLast$ETA.7.
+htEst <- extFinal("run211")$THETA7 + phiLast$ETA.7.
 htMiss <- baseWE$HT == -99
 htTrue <- subjWE$HT[match(baseWE$ID, subjWE$ID)]
-htCor  <- cor(htEst[htMiss], htTrue[htMiss])
-htMAE  <- mean(abs(htEst[htMiss] - htTrue[htMiss]))
-htSD   <- sd(htTrue[htMiss])
+htCor <- cor(htEst[htMiss], htTrue[htMiss])
+htMAE <- mean(abs(htEst[htMiss] - htTrue[htMiss]))
+htSD <- sd(htTrue[htMiss])
 # the share of the variance of height that the other FREM covariates explain in a
 # linear regression, in the subjects with a height record
-htObs  <- baseWE[!htMiss, ]
-htR2   <- summary(lm(HT ~ LNWT + BMI + AGE + CRCL + factor(RACE) + NCI + SEX + SMOK,
-                     data = htObs))$r.squared
+htObs <- baseWE[!htMiss, ]
+htR2 <- summary(lm(HT ~ LNWT + BMI + AGE + CRCL + factor(RACE) + NCI + SEX + SMOK,
+  data = htObs
+))$r.squared
 
 # objective function values of the base models of the block selection
-ofvBlock <- sapply(c(diag = "run200", block2 = "run201", block3 = "run202"),
-                   function(r) extFinal(r)$OBJ)
+ofvBlock <- sapply(
+  c(diag = "run200", block2 = "run201", block3 = "run202"),
+  function(r) extFinal(r)$OBJ
+)
 
 # with the reference subject of the scm+ plot, the conditioned scm+ values are those of the
 # default scm+ plot (the model centres height at 170.09 cm, the reference row at the median)
@@ -166,14 +195,22 @@ stopifnot(max(abs(byParameter(dfresSCMcond) / byParameter(dfresSCMdef) - 1)) < 0
 # the scm+ values of the per-parameter comparison equal those with every covariate set
 keySCM <- function(d) setNames(d$POINT_NOVAR_REL_REFFUNC, paste(d$PARAMETER, d$COVNAME))
 stopifnot(isTRUE(all.equal(keySCM(dfresSCMpar), keySCM(dfresSCMcond)[names(keySCM(dfresSCMpar))])))
-stopifnot(identical(sort(unique(as.character(dfresSCMpar$GROUPNAME[dfresSCMpar$PARAMETER == "CL"]))),
-                    sort(scmGroupsWE(dfresSCMdef, "CL"))),
-          identical(sort(unique(as.character(dfresSCMpar$GROUPNAME[dfresSCMpar$PARAMETER == "V"]))),
-                    sort(scmGroupsWE(dfresSCMdef, "V"))))
+stopifnot(
+  identical(
+    sort(unique(as.character(dfresSCMpar$GROUPNAME[dfresSCMpar$PARAMETER == "CL"]))),
+    sort(scmGroupsWE(dfresSCMdef, "CL"))
+  ),
+  identical(
+    sort(unique(as.character(dfresSCMpar$GROUPNAME[dfresSCMpar$PARAMETER == "V"]))),
+    sort(scmGroupsWE(dfresSCMdef, "V"))
+  )
+)
 
 # the true effects of the default scm+ plot do not depend on which reference row is used
-stopifnot(isTRUE(all.equal(truthSCMdef$TRUTH,
-  truthAt(dfCovsOne, dfRefRowOne, dfresSCMdef, "conditionalSim")$TRUTH)))
+stopifnot(isTRUE(all.equal(
+  truthSCMdef$TRUTH,
+  truthAt(dfCovsOne, dfRefRowOne, dfresSCMdef, "conditionalSim")$TRUTH
+)))
 
 # explained variability, in percent of the total variability
 ev <- function(cov, par = "CL", digits = 1) {
@@ -221,8 +258,8 @@ set.seed(20261125)
 # The data hold log weight, LNWT = log(WT), which both models use for weight.
 dataWE <- read.csv(file.path(resDir, "dataset3-r2.csv"))
 
-scmMod  <- file.path(resDir, "run203.mod")   # final scm+ model
-fremMod <- file.path(resDir, "run211.mod")   # FREM model
+scmMod <- file.path(resDir, "run203.mod") # final scm+ model
+fremMod <- file.path(resDir, "run211.mod") # FREM model
 ```
 
 ```{r we-truth-setup, eval = FALSE, echo = showAll}
@@ -230,18 +267,22 @@ fremMod <- file.path(resDir, "run211.mod")   # FREM model
 # functions in truth-functions.R write the $PK of the simulation model in R and
 # integrate over the random renal fraction; they were checked against NONMEM.
 source(file.path(resDir, "truth-functions.R"))
-subjWE <- truthSubjects(file.path(resDir, "dataset3-r2.csv"),
-                        file.path(resDir, "true-height.csv"))
+subjWE <- truthSubjects(
+  file.path(resDir, "dataset3-r2.csv"),
+  file.path(resDir, "true-height.csv")
+)
 
 # the true effects at the rows of a plot (dfCovs, the reference dfRef), labelled as
 # the rows of the results dfres: the columns COVNAME, PARAMETER and TRUTH, which the
 # plot functions draw as open diamonds or crosses
 truthAt <- function(dfCovs, dfRef, dfres, type, ...) {
   t <- trueEffects(subjWE, dfCovs, dfRef, type, ...)
-  rows <- unique(dfres$COVNAME)   # one label per row of dfCovs, in the same order
+  rows <- unique(dfres$COVNAME) # one label per row of dfCovs, in the same order
   stopifnot(length(rows) == nrow(dfCovs))
-  data.frame(COVNAME = rows[t$row], PARAMETER = c(CLF = "CL", VF = "V")[t$param],
-             TRUTH = t$ratio)
+  data.frame(
+    COVNAME = rows[t$row], PARAMETER = c(CLF = "CL", VF = "V")[t$param],
+    TRUTH = t$ratio
+  )
 }
 trueEV <- trueExplained(subjWE)
 ```
@@ -265,17 +306,19 @@ dir.create(workDir, showWarnings = FALSE)
 file.copy(file.path(resDir, c("run210.mod", "run210.ext", "dataset3-r2.csv")), workDir)
 
 fremFiles <- createFREMmodel(
-  modName            = "run210",
-  modDevDir          = workDir,
-  dataFile           = file.path(workDir, "dataset3-r2.csv"),
-  covariates         = covariates,
-  catCovs            = c("RACE", "NCI", "SEX", "SMOK"),
-  numSkipOm          = 2,   # the IIV on the residual error and on FRD1 precede the block
-  cstrKeepCols       = c("ID", "STUDYID", "TAD", "TIME", "OCC", "AMT", "RATE", "SS", "II",
-                         "EVID", "ODV", "DV", "DOSE", "FOOD"),
+  modName = "run210",
+  modDevDir = workDir,
+  dataFile = file.path(workDir, "dataset3-r2.csv"),
+  covariates = covariates,
+  catCovs = c("RACE", "NCI", "SEX", "SMOK"),
+  numSkipOm = 2, # the IIV on the residual error and on FRD1 precede the block
+  cstrKeepCols = c(
+    "ID", "STUDYID", "TAD", "TIME", "OCC", "AMT", "RATE", "SS", "II",
+    "EVID", "ODV", "DV", "DOSE", "FOOD"
+  ),
   bRecodeDichotomous = TRUE,
-  fremModName        = "run211",
-  quiet              = TRUE
+  fremModName = "run211",
+  quiet = TRUE
 )
 ```
 
@@ -300,13 +343,13 @@ The 90% confidence intervals of both methods come from a small bootstrap (Jonsso
 ```{r we-functions, eval = FALSE, echo = showAll}
 # the parameters of both models; no bioavailability is estimated, so CL and V
 # are the apparent clearance and volume, CL/F and V/F
-parsWE      <- c("CL", "V")
-plotParsWE  <- c("CL", "V")
+parsWE <- c("CL", "V")
+plotParsWE <- c("CL", "V")
 parLabelsWE <- c(CL = "CL/F", V = "V/F")
 
 # the parameter function of each model, written from the control stream
-genSCM  <- createParamFunction(scmMod, parameters = parsWE, quiet = TRUE)
-funSCM  <- eval(parse(text = paste(genSCM$code, collapse = "\n")))
+genSCM <- createParamFunction(scmMod, parameters = parsWE, quiet = TRUE)
+funSCM <- eval(parse(text = paste(genSCM$code, collapse = "\n")))
 genFREM <- createFREMParamFunction(fremMod, parameters = parsWE, quiet = TRUE)
 funFREM <- eval(parse(text = paste(genFREM$code, collapse = "\n")))
 
@@ -329,29 +372,33 @@ atBound <- function(fits, modFile) {
 # 200 parameter vectors drawn from the covariance matrix of the bootstrap
 # estimates; the first row holds the final estimates
 samplesWE <- function(rawFile, run, modFile) {
-  boot  <- getSamples(rawFile, extFile = file.path(resDir, paste0(run, ".ext")))
-  final <- boot[1, ]                              # row 1: the fit of the original data
-  fits  <- boot[-1, names(boot) != "OBJ"]         # the bootstrap fits
+  boot <- getSamples(rawFile, extFile = file.path(resDir, paste0(run, ".ext")))
+  final <- boot[1, ] # row 1: the fit of the original data
+  fits <- boot[-1, names(boot) != "OBJ"] # the bootstrap fits
   # a fit is at a bound when a THETA is at its bound, or when NONMEM flags an
   # estimate near a boundary (such as a correlation of random effects near 1)
-  raw   <- read.csv(rawFile)
-  raw   <- raw[raw$model != 0, ]
+  raw <- read.csv(rawFile)
+  raw <- raw[raw$model != 0, ]
   stopifnot(nrow(raw) == nrow(fits))
-  flag  <- if ("estimate_near_boundary" %in% names(raw)) raw$estimate_near_boundary %in% 1 else FALSE
-  use   <- !atBound(fits, modFile) & !flag
-  list(samples = rbind(final, getSamples(fits[use, ], n = 200)[names(final)]),
-       nFits = nrow(fits), nAtBound = sum(!use), kept = use)
+  flag <- if ("estimate_near_boundary" %in% names(raw)) raw$estimate_near_boundary %in% 1 else FALSE
+  use <- !atBound(fits, modFile) & !flag
+  list(
+    samples = rbind(final, getSamples(fits[use, ], n = 200)[names(final)]),
+    nFits = nrow(fits), nAtBound = sum(!use), kept = use
+  )
 }
-bsSCM  <- samplesWE(file.path(resDir, "bs203n30.dir", "raw_results_run203bs.csv"), "run203", scmMod)
+bsSCM <- samplesWE(file.path(resDir, "bs203n30.dir", "raw_results_run203bs.csv"), "run203", scmMod)
 bsFREM <- samplesWE(file.path(resDir, "bs211n30.dir", "raw_results_run211bs.csv"), "run211", fremMod)
-samplesSCM  <- bsSCM$samples
+samplesSCM <- bsSCM$samples
 samplesFREM <- bsFREM$samples
 
 # the covariates on the rows of the plots, and their labels
 shownWE <- c("LNWT", "HT", "BMI", "AGE", "CRCL", "RACE", "NCI", "SEX", "SMOK")
 mapsWE <- list(
-  name_map = c(LNWT = "Weight", HT = "Height", BMI = "BMI", AGE = "Age", CRCL = "CRCL",
-               RACE = "Race", NCI = "NCI grade", SEX = "Sex", SMOK = "Smoking"),
+  name_map = c(
+    LNWT = "Weight", HT = "Height", BMI = "BMI", AGE = "Age", CRCL = "CRCL",
+    RACE = "Race", NCI = "NCI grade", SEX = "Sex", SMOK = "Smoking"
+  ),
   unit_map = c(HT = "cm", AGE = "y", CRCL = "mL/min"),
   level_map = list(
     RACE = c("1" = "Race 1", "2" = "Race 2", "3" = "Race 3"),
@@ -425,21 +472,37 @@ gofPanels <- function(tab, rowTitle) {
   }
   th <- theme_bw(base_size = 8)
   lim <- range(c(tab$DV, tab$PRED, tab$IPRED))
-  p1 <- ggplot(tab, aes(PRED, DV)) + pt() + geom_abline(linewidth = 0.3) + sm() +
+  p1 <- ggplot(tab, aes(PRED, DV)) +
+    pt() +
+    geom_abline(linewidth = 0.3) +
+    sm() +
     coord_cartesian(xlim = lim, ylim = lim) +
-    labs(x = "Population prediction", y = "Observation", title = rowTitle) + th
-  p2 <- ggplot(tab, aes(IPRED, DV)) + pt() + geom_abline(linewidth = 0.3) + sm() +
+    labs(x = "Population prediction", y = "Observation", title = rowTitle) +
+    th
+  p2 <- ggplot(tab, aes(IPRED, DV)) +
+    pt() +
+    geom_abline(linewidth = 0.3) +
+    sm() +
     coord_cartesian(xlim = lim, ylim = lim) +
-    labs(x = "Individual prediction", y = "Observation", title = "") + th
-  p3 <- ggplot(tab, aes(PRED, CWRES)) + pt() + geom_hline(yintercept = 0, linewidth = 0.3) + sm() +
-    labs(x = "Population prediction", y = "CWRES", title = "") + th
-  p4 <- ggplot(tab, aes(TAD, CWRES)) + pt() + geom_hline(yintercept = 0, linewidth = 0.3) + sm() +
-    labs(x = "Time after dose (h)", y = "CWRES", title = "") + th
+    labs(x = "Individual prediction", y = "Observation", title = "") +
+    th
+  p3 <- ggplot(tab, aes(PRED, CWRES)) +
+    pt() +
+    geom_hline(yintercept = 0, linewidth = 0.3) +
+    sm() +
+    labs(x = "Population prediction", y = "CWRES", title = "") +
+    th
+  p4 <- ggplot(tab, aes(TAD, CWRES)) +
+    pt() +
+    geom_hline(yintercept = 0, linewidth = 0.3) +
+    sm() +
+    labs(x = "Time after dose (h)", y = "CWRES", title = "") +
+    th
   gridExtra::arrangeGrob(p1, p2, p3, p4, nrow = 1)
 }
 
 # the tables of the final scm+ model and of the FFEM model run at the FREM estimates
-tabSCM  <- readTab(file.path(resDir, "goftab203"))
+tabSCM <- readTab(file.path(resDir, "goftab203"))
 tabFREM <- readTab(file.path(resDir, "goftab212"))
 ```
 
@@ -487,9 +550,13 @@ colModel <- c("scm+" = "#2f5d8a", "FREM" = "#0f766e")
 forestWE <- function(res, truth = NULL, pars = plotParsWE, base = 9, pointSize = 1.6,
                      xlab = "Relative to the reference", xlim = c(0.4, 2.5)) {
   d <- do.call(rbind, lapply(names(res), function(m) {
-    x <- res[[m]][res[[m]]$PARAMETER %in% pars,
-      c("COVNAME", "GROUPNAME", "PARAMETER", "POINT_NOVAR_REL_REFFUNC",
-        "Q1_NOVAR_REL_REFFUNC", "Q2_NOVAR_REL_REFFUNC")]
+    x <- res[[m]][
+      res[[m]]$PARAMETER %in% pars,
+      c(
+        "COVNAME", "GROUPNAME", "PARAMETER", "POINT_NOVAR_REL_REFFUNC",
+        "Q1_NOVAR_REL_REFFUNC", "Q2_NOVAR_REL_REFFUNC"
+      )
+    ]
     x$MODEL <- m
     x
   }))
@@ -502,7 +569,8 @@ forestWE <- function(res, truth = NULL, pars = plotParsWE, base = 9, pointSize =
     annotate("rect", xmin = 0.8, xmax = 1.25, ymin = -Inf, ymax = Inf, fill = "grey92") +
     geom_vline(xintercept = 1, linetype = "dotted", linewidth = 0.3) +
     geom_errorbarh(aes(xmin = Q1_NOVAR_REL_REFFUNC, xmax = Q2_NOVAR_REL_REFFUNC),
-      height = 0, linewidth = 0.5, position = dodge) +
+      height = 0, linewidth = 0.5, position = dodge
+    ) +
     geom_point(size = pointSize, position = dodge)
   if (!is.null(truth)) {
     t <- truth[truth$PARAMETER %in% pars & truth$COVNAME %in% rows, ]
@@ -510,18 +578,22 @@ forestWE <- function(res, truth = NULL, pars = plotParsWE, base = 9, pointSize =
     t$GROUP <- factor(d$GROUPNAME[match(t$COVNAME, d$COVNAME)], levels = levels(d$GROUP))
     t$PARLAB <- factor(parLabelsWE[t$PARAMETER], levels = levels(d$PARLAB))
     t$MODEL <- "Truth"
-    p <- p + geom_point(data = t, aes(x = TRUTH, y = YROW), shape = 5, size = pointSize + 0.9,
-      stroke = 0.6, colour = "grey15", inherit.aes = FALSE)
+    p <- p + geom_point(
+      data = t, aes(x = TRUTH, y = YROW), shape = 5, size = pointSize + 0.9,
+      stroke = 0.6, colour = "grey15", inherit.aes = FALSE
+    )
   }
   p + scale_colour_manual(values = colModel, name = NULL) +
     scale_x_log10(breaks = c(0.5, 0.7, 1, 1.4, 2)) +
-    coord_cartesian(xlim = xlim) +   # an interval beyond the limits is cut at the edge
+    coord_cartesian(xlim = xlim) + # an interval beyond the limits is cut at the edge
     facet_grid(GROUP ~ PARLAB, scales = "free_y", space = "free_y") +
     labs(x = xlab, y = NULL) +
     theme_bw(base_size = base) +
-    theme(strip.text.y = element_blank(), panel.grid.minor = element_blank(),
+    theme(
+      strip.text.y = element_blank(), panel.grid.minor = element_blank(),
       panel.grid.major.y = element_blank(), panel.spacing.y = unit(2, "pt"),
-      legend.position = if (length(res) > 1) "bottom" else "none")
+      legend.position = if (length(res) > 1) "bottom" else "none"
+    )
 }
 ```
 
@@ -586,7 +658,7 @@ covLabelsEV <- c(
 )
 
 dfresEV <- getExplainedVar(
-  type             = 0,   # the delta rule
+  type             = 0, # the delta rule
   data             = NULL,
   dfCovs           = dfCovsEV,
   functionList     = list(funFREM),
@@ -615,11 +687,11 @@ From the same FREM fit, a Forest plot can be generated that is directly comparab
 # (useMissVal = FALSE), at the reference value unless the row varies it. The
 # other FREM covariates are not in the rows, so the FREM model integrates
 # them out, as the scm+ model does by leaving them out.
-scmCovsWE <- list(CL = c("HT", "BMI", "NCI"), V = c("LNWT", "SEX"))  # the final scm+ model
+scmCovsWE <- list(CL = c("HT", "BMI", "NCI"), V = c("LNWT", "SEX")) # the final scm+ model
 compareParWE <- function(par) {
-  covs   <- scmCovsWE[[par]]
+  covs <- scmCovsWE[[par]]
   dfCovs <- setupDfCovs(dataWE, covariates = covs, useMissVal = FALSE, idVar = "ID")
-  dfRef  <- setupDfRefRow(dfCovs, data = dataWE, covariates = covs, idVar = "ID")
+  dfRef <- setupDfRefRow(dfCovs, data = dataWE, covariates = covs, idVar = "ID")
   scm <- getForestDFSCM(
     dfCovs           = dfCovs,
     dfRefRow         = dfRef,
@@ -642,15 +714,17 @@ compareParWE <- function(par) {
     quiet            = TRUE
   )
   keep <- function(d) d[d$PARAMETER == par, ]
-  list(dfCovs = dfCovs, dfRef = dfRef,
-       scm = keep(labelWE(dfCovs, scm)), frem = keep(labelWE(dfCovs, frem)))
+  list(
+    dfCovs = dfCovs, dfRef = dfRef,
+    scm = keep(labelWE(dfCovs, scm)), frem = keep(labelWE(dfCovs, frem))
+  )
 }
 cmpWE <- lapply(setNames(names(scmCovsWE), names(scmCovsWE)), compareParWE)
-stackWE <- function(x) {   # the rows of both parameters, in the columns they share
+stackWE <- function(x) { # the rows of both parameters, in the columns they share
   cols <- Reduce(intersect, lapply(x, names))
   do.call(rbind, c(lapply(x, function(d) d[, cols]), make.row.names = FALSE))
 }
-dfresSCMpar  <- stackWE(lapply(cmpWE, `[[`, "scm"))
+dfresSCMpar <- stackWE(lapply(cmpWE, `[[`, "scm"))
 dfresFREMpar <- stackWE(lapply(cmpWE, `[[`, "frem"))
 
 # per parameter, conditioned on the covariates of the scm+ model for that
@@ -658,7 +732,8 @@ dfresFREMpar <- stackWE(lapply(cmpWE, `[[`, "frem"))
 truthPar <- do.call(rbind, lapply(names(cmpWE), function(par) {
   x <- cmpWE[[par]]
   t <- truthAt(x$dfCovs, x$dfRef, x$frem, "conditionalFREM",
-               params = c(CL = "CLF", V = "VF")[[par]], on = scmCovsWE[[par]])
+    params = c(CL = "CLF", V = "VF")[[par]], on = scmCovsWE[[par]]
+  )
   t[t$PARAMETER == par, ]
 }))
 ```
@@ -696,48 +771,66 @@ forestCompareWE <- function(scm, frem, truth = NULL, par = "CL", base = 9, point
   f <- pick(frem)
   rows <- unique(as.character(f$COVNAME))
   yrow <- function(x) factor(as.character(x), levels = rev(rows))
-  grp  <- function(x) factor(as.character(x), levels = groups)
+  grp <- function(x) factor(as.character(x), levels = groups)
   pts <- rbind(
-    data.frame(COVNAME = f$COVNAME, GROUPNAME = f$GROUPNAME, X = f$POINT_NOVAR_REL_REFFUNC,
-      MARK = "FREM"),
-    data.frame(COVNAME = s$COVNAME, GROUPNAME = s$GROUPNAME, X = s$POINT_NOVAR_REL_REFFUNC,
-      MARK = "scm+")
+    data.frame(
+      COVNAME = f$COVNAME, GROUPNAME = f$GROUPNAME, X = f$POINT_NOVAR_REL_REFFUNC,
+      MARK = "FREM"
+    ),
+    data.frame(
+      COVNAME = s$COVNAME, GROUPNAME = s$GROUPNAME, X = s$POINT_NOVAR_REL_REFFUNC,
+      MARK = "scm+"
+    )
   )
   if (!is.null(truth)) {
     t <- truth[truth$PARAMETER == par & truth$COVNAME %in% rows, ]
-    pts <- rbind(pts, data.frame(COVNAME = t$COVNAME,
+    pts <- rbind(pts, data.frame(
+      COVNAME = t$COVNAME,
       GROUPNAME = f$GROUPNAME[match(t$COVNAME, f$COVNAME)], X = t$TRUTH,
-      MARK = "True effect"))
+      MARK = "True effect"
+    ))
   }
   pts$YROW <- yrow(pts$COVNAME)
   pts$GROUP <- grp(pts$GROUPNAME)
-  pts$MARK <- factor(pts$MARK, levels = c("FREM", "scm+",
-    "True effect"))
+  pts$MARK <- factor(pts$MARK, levels = c(
+    "FREM", "scm+",
+    "True effect"
+  ))
   f$YROW <- yrow(f$COVNAME)
   f$GROUP <- grp(f$GROUPNAME)
   marks <- c("FREM" = 16, "scm+" = 5, "True effect" = 4)
-  cols  <- c("FREM" = colModel[["FREM"]], "scm+" = colModel[["scm+"]],
-    "True effect" = "grey15")
-  sizes <- c("FREM" = pointSize, "scm+" = pointSize + 1.2,
-    "True effect" = pointSize - 0.2)
+  cols <- c(
+    "FREM" = colModel[["FREM"]], "scm+" = colModel[["scm+"]],
+    "True effect" = "grey15"
+  )
+  sizes <- c(
+    "FREM" = pointSize, "scm+" = pointSize + 1.2,
+    "True effect" = pointSize - 0.2
+  )
   ggplot(pts, aes(x = X, y = YROW)) +
     annotate("rect", xmin = 0.8, xmax = 1.25, ymin = -Inf, ymax = Inf, fill = "grey92") +
     geom_vline(xintercept = 1, linetype = "dotted", linewidth = 0.3) +
-    geom_errorbarh(data = f, aes(xmin = Q1_NOVAR_REL_REFFUNC,
-      xmax = Q2_NOVAR_REL_REFFUNC, y = YROW), height = 0, linewidth = 0.5,
-      colour = colModel[["FREM"]], inherit.aes = FALSE) +
+    geom_errorbarh(
+      data = f, aes(
+        xmin = Q1_NOVAR_REL_REFFUNC,
+        xmax = Q2_NOVAR_REL_REFFUNC, y = YROW
+      ), height = 0, linewidth = 0.5,
+      colour = colModel[["FREM"]], inherit.aes = FALSE
+    ) +
     geom_point(aes(shape = MARK, colour = MARK, size = MARK), stroke = 0.9) +
     scale_shape_manual(values = marks, name = NULL) +
     scale_colour_manual(values = cols, name = NULL) +
     scale_size_manual(values = sizes, name = NULL) +
     scale_x_log10(breaks = c(0.5, 0.7, 1, 1.4, 2)) +
-    coord_cartesian(xlim = xlim) +   # an interval beyond the limits is cut at the edge
+    coord_cartesian(xlim = xlim) + # an interval beyond the limits is cut at the edge
     facet_grid(GROUP ~ ., scales = "free_y", space = "free_y") +
     labs(x = xlab, y = NULL) +
     theme_bw(base_size = base) +
-    theme(strip.text.y = element_blank(), panel.grid.minor = element_blank(),
+    theme(
+      strip.text.y = element_blank(), panel.grid.minor = element_blank(),
       panel.grid.major.y = element_blank(), panel.spacing.y = unit(2, "pt"),
-      legend.position = if (legend) "bottom" else "none")
+      legend.position = if (legend) "bottom" else "none"
+    )
 }
 ```
 
@@ -760,8 +853,8 @@ The choice of set matters when covariates are correlated. If FREM is conditioned
 # (useMissVal = FALSE), at the reference value unless the row varies it.
 # 1. the rows
 fremCovsWE <- getCovNames(modFile = fremMod)$orgCovNames
-allCovsWE  <- unique(c(shownWE, fremCovsWE))
-dfCovsAll  <- setupDfCovs(dataWE, covariates = allCovsWE, useMissVal = FALSE, idVar = "ID")
+allCovsWE <- unique(c(shownWE, fremCovsWE))
+dfCovsAll <- setupDfCovs(dataWE, covariates = allCovsWE, useMissVal = FALSE, idVar = "ID")
 dfCovsCond <- dfCovsAll[dfCovsAll$COVARIATEGROUPS %in% shownWE, ]
 
 # 2. one reference subject for both models: the median of each continuous
@@ -795,7 +888,7 @@ dfresFREMcond <- labelWE(dfCovsCond, dfresFREMcond)
 
 # the true effects at the same rows: through the simulation model with every other
 # covariate at the reference, and as a regression on all FREM covariates
-truthCondSim  <- truthAt(dfCovsCond, dfRefRowOne, dfresSCMcond, "conditionalSim")
+truthCondSim <- truthAt(dfCovsCond, dfRefRowOne, dfresSCMcond, "conditionalSim")
 truthCondFREM <- truthAt(dfCovsCond, dfRefRowOne, dfresFREMcond, "conditionalFREM")
 ```
 
@@ -820,14 +913,17 @@ says <- function(value, stated, digits = 2) {
   }
 }
 # Example data and base model
-says(nObsWE, "2829", 0); says(nSubjWE, "507", 0)
-says(as.numeric(nStudy[["7"]]), "475", 0); says(as.numeric(nStudy[["3"]]), "32", 0)
+says(nObsWE, "2829", 0)
+says(nSubjWE, "507", 0)
+says(as.numeric(nStudy[["7"]]), "475", 0)
+says(as.numeric(nStudy[["3"]]), "32", 0)
 says(nFoodVaries, "32", 0)
 # Covariate model, missing values, uncertainty, goodness of fit
 says(num(scmTest("CLLNWT-4", 3)$drop, 3), "0.001")
 says(nHtMissing, "133", 0)
 says(median(baseWE$HT[baseWE$HT != -99]), "170", 0)
-says(bsSCM$nFits, "30", 0); says(bsFREM$nFits, "30", 0)
+says(bsSCM$nFits, "30", 0)
+says(bsFREM$nFits, "30", 0)
 says(corIPRED, "0.999", 3)
 # Default Forest plots
 says(truthOf(truthCondSim, "Female", "V"), "1.30")
@@ -835,11 +931,15 @@ says(truthOf(truthFREMdef, "Female", "V"), "1.18")
 says(truthOf(truthFREMdef, "Weight 65 kg"), "0.85")
 says(truthOf(truthFREMdef, "NCI grade 1-2"), "0.66")
 closeTo <- function(x, y, tol = 0.03) abs(x - y) < tol
-stopifnot(closeTo(relNum(dfresFREMdef, "Weight 65 kg"), truthNum(truthFREMdef, "Weight 65 kg")),
-          closeTo(relNum(dfresFREMdef, "NCI grade 1-2"), truthNum(truthFREMdef, "NCI grade 1-2")))
+stopifnot(
+  closeTo(relNum(dfresFREMdef, "Weight 65 kg"), truthNum(truthFREMdef, "Weight 65 kg")),
+  closeTo(relNum(dfresFREMdef, "NCI grade 1-2"), truthNum(truthFREMdef, "NCI grade 1-2"))
+)
 # Explained variability
-says(ev("All", "CL", 0), "17"); says(ev("All", "V", 0), "26")
-says(num(100 * trueEV[["CLF"]], 0), "19"); says(num(100 * trueEV[["VF"]], 0), "28")
+says(ev("All", "CL", 0), "17")
+says(ev("All", "V", 0), "26")
+says(num(100 * trueEV[["CLF"]], 0), "19")
+says(num(100 * trueEV[["VF"]], 0), "28")
 says(ev("NCI", "CL", 0), "10")
 # Forest plots with the same question: the rows of Table 1
 tab1 <- list(
@@ -853,13 +953,15 @@ inside <- function(row, par) {
   f <- dfresFREMpar[dfresFREMpar$COVNAME == row & dfresFREMpar$PARAMETER == par, ]
   s >= f$Q1_NOVAR_REL_REFFUNC & s <= f$Q2_NOVAR_REL_REFFUNC
 }
-stopifnot(all(sapply(tab1[c(1:4, 6:8)], function(r) inside(r[[2]], r[[1]]))),
-          !inside("NCI grade 1-2", "CL"))
+stopifnot(
+  all(sapply(tab1[c(1:4, 6:8)], function(r) inside(r[[2]], r[[1]]))),
+  !inside("NCI grade 1-2", "CL")
+)
 says(truthOf(truthPar, "NCI grade 1-2"), "0.66")
 stopifnot(closeTo(relNum(dfresFREMpar, "NCI grade 1-2"), truthNum(truthPar, "NCI grade 1-2")))
-says(1 + extFinal("run205")$THETA7, "0.67")   # the stepwise model with liver function on V/F
+says(1 + extFinal("run205")$THETA7, "0.67") # the stepwise model with liver function on V/F
 # Correlated covariates
-widthWE <- function(d) {   # the width of the interval of the weight effect on CL/F, on the log scale
+widthWE <- function(d) { # the width of the interval of the weight effect on CL/F, on the log scale
   d <- d[d$COVNAME == "Weight 65 kg" & d$PARAMETER == "CL", ]
   log(d$Q2_NOVAR_REL_REFFUNC / d$Q1_NOVAR_REL_REFFUNC)
 }
