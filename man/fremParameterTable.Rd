@@ -103,12 +103,14 @@ If \code{NULL}, defaults to Par1, Par2, etc. Note: Do not confuse this with \cod
 
 \item{bsFile}{The name of a PsNbootstrap or sir file raw_results file. To be used for RSE calculations based on bootstrap output.}
 
-\item{n}{The number of samples (parameter vectors) to draw from a normal
-distribution when \code{includeRSE = TRUE} (default 175). The covariance
-matrix of the distribution is from the \code{.cov} file of the model or, with
-\code{bsFile}, from the bootstrap. With \code{n = NULL}, the samples of the
-bootstrap in \code{bsFile} are used as they are. When \code{bsFile} is the raw
-results file of a sampling importance resampling (SIR), \code{n} is ignored.}
+\item{n}{The number of samples (default 175) to draw from a covariance matrix
+when \code{includeRSE = TRUE}, where a sample is one parameter vector. The
+covariance matrix is from the \code{.cov} file of the model or, with a bootstrap
+in \code{bsFile}, from the bootstrap. The samples in the raw results file
+\code{bsFile} are used as they are with \code{n = NULL} for a bootstrap, and always
+for a sampling importance resampling (SIR), where \code{n} is ignored. For
+relative standard errors, a bootstrap with \code{n = NULL} is recommended
+instead of the default.}
 
 \item{availCov}{\code{"all"} (the default) or the names of the covariates in the
 coefficient table. The coefficients are those of the FFEM with only these
@@ -155,32 +157,85 @@ including the calculation of the appropriate omega prims given the covariates
 to take into account. It also computes the covariate coefficients (Individual
 Covariate Effects) mapping each covariate to each structural parameter.
 }
+\section{Uncertainty of the coefficients and the remaining IIV}{
+
+
+For relative standard errors (RSEs), use the samples (parameter vectors) of
+a PsN bootstrap as they are: give the raw results file in \code{bsFile} and set
+\code{n = NULL} instead of the default 175. About 25 bootstrap samples are
+enough. Use \code{n = NULL} with a bootstrap file only.
+
+Percentile confidence intervals (\code{uncertainty = "CI"}) need about 200
+bootstrap samples or more, and are otherwise too narrow. With about 25
+samples, calculate a 90\% interval for a coefficient as the estimate plus and
+minus 1.645 times the standard deviation. The standard deviation is in the
+column \code{SD} of \code{coefficientTable_long} with \code{uncertainty = "RSE"}.
+
+The remaining inter-individual variability (IIV) is the variability left
+when the covariates in \code{availCov} are known. With a number in \code{n}, samples
+are drawn from a covariance matrix, also with a bootstrap file. With version
+1.5.0 or earlier of the package PMXForest, the RSEs of the coefficients and
+of the remaining IIV can then be several times too large. These RSEs are
+dominated by a few samples in which the covariance matrix of the covariates
+is close to singular. The estimates are not affected. With version 1.6.0 or
+later, the RSEs do not have this problem, except when a block of OMEGAs has
+an RSE above 100\%. The samples are then drawn as in earlier versions, and a
+warning is given. With version 1.6.0 or later, a warning is also given for a
+block of OMEGAs with an RSE above 50\% and up to 100\%. The RSEs of the
+remaining IIV can then be too small instead of too large, and the confidence
+intervals of the remaining IIV too narrow. Bootstrap and SIR samples used as
+they are have neither of the two problems.
+
+Either of two causes is enough to make the RSEs too large:
+\itemize{
+\item A covariate has a poorly determined variance, for example a category with
+few subjects or a skewed laboratory value.
+\item There are few subjects per covariate, for example 50 subjects and 10
+covariates.
+}
+
+An RSE that changes much between two values of \code{seed} is a sign of RSEs
+that are too large. A warning about dropped samples is another sign, but the
+RSEs can be too large without any warning. A larger \code{n} does not help.
+
+With PMXForest 1.5.0 or earlier and only a \code{.cov} file, do not rely on the
+RSEs when either cause is present. Run a bootstrap, or report confidence
+intervals of the coefficients, which can be too wide but are much less
+affected. With these versions, the 90\% intervals in the included example (14
+covariates) are about 7\% too wide with 760 subjects. They are about 60\% too
+wide with the covariance matrix scaled to 200 subjects.
+
+With many covariates and few subjects, the variance of the remaining IIV is
+itself estimated too low, by about 7\% in simulated data with 200 subjects
+and 14 covariates. The confidence interval is placed too low as well, with
+every kind of samples. No correction is made.
+}
+
 \section{Samples with a negative variance}{
 
 
 With \code{includeRSE = TRUE}, \code{fremParameterTable()} calculates relative
 standard errors and confidence intervals from sampled parameter vectors
 (samples). A sample with a negative variance is dropped, because no model
-can have one. A warning gives the number of dropped samples and the
-negative OMEGAs and SIGMAs of the parameter table. Dropped samples are
-left out of all tables and of \code{Samples} and \code{Condition} (the condition
-number) in the returned list.
+can have a negative variance. The number of dropped samples and the negative
+OMEGAs and SIGMAs of the parameter table are given in a warning. Dropped
+samples are left out of all tables and of \code{Samples} and \code{Condition} (the
+condition number) in the returned list.
 
-For a parameter in the coefficient tables, the OMEGA in the parameter
-table is the variance left when the covariates in \code{availCov} are known.
-That OMEGA can be negative although every variance in the sample is
-positive, because a covariance matrix drawn from a normal distribution
-need not be positive definite.
+A sample can be dropped although every variance drawn is positive. For a
+parameter in the coefficient tables, the OMEGA in the parameter table is the
+variance left when the covariates in \code{availCov} are known. That OMEGA is
+calculated from the drawn OMEGAs. The result can be negative when the drawn
+matrix is not positive definite, which can happen when the OMEGAs are drawn
+from a normal distribution.
 
-One dropped sample of 175 is not a cause for concern, but there is no
-fixed limit for when to be concerned. When more than half of the samples
-are dropped, the estimates are still reported, but the relative standard
-errors, the confidence intervals and \code{Condition} are \code{NA}, and the warning
-says so. A normal distribution then does not describe the uncertainty of
-the model, and the samples that are left are a selection of the samples.
-Instead, use the samples of a bootstrap or a sampling importance
-resampling (SIR) as they are, with the PsN raw results file in \code{bsFile}.
-For the bootstrap only, also set \code{n = NULL}.
+When more than half of the samples are dropped, the estimates are still
+reported. The relative standard errors, the confidence intervals and
+\code{Condition} are then \code{NA}, as stated in the warning.
+
+Relative standard errors can be too large although no sample is dropped.
+Advice on which samples to use is in the section "Uncertainty of the
+coefficients and the remaining IIV".
 }
 
 \examples{

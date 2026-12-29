@@ -81,6 +81,8 @@
 #'   distribution. The vector of final parameter estimates is assumed to be in
 #'   the first row. The column order is assumed the same as in the NONMEM ext
 #'   file except the ITERATION and OBJ columns whichshould not be included.
+#'   For advice on which samples to use, see the section "Uncertainty of the
+#'   coefficients and the remaining IIV" in the help of [fremParameterTable()].
 #' @param quiet If `FALSE` (default), the FFEM model of each calculation is
 #'   printed by [calcFFEM()], and with `ncores > 1` the progress of the
 #'   parallel loop is shown. If `TRUE`, nothing is printed. Mainly for
