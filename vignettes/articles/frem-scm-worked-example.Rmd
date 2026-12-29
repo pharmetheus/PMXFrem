@@ -191,7 +191,7 @@ estMinutes <- function(run) {
 
 ## Purpose
 
-This vignette goes through a covariate analysis with the full random effects model (FREM) step by step, next to a stepwise covariate search of the same data. The stepwise search is scm+ of the software PsN (Svensson and Jonsson 2022), labelled "scm+" in the figures. The default Forest plots of the two methods answer different questions, and the vignette explains why. It then describes how a plot from the same FREM fit answers the question of the stepwise plot, and where the two analyses still differ (Figure 1). One difference, for impaired liver function, is a concrete case of omission bias in the stepwise model. The vignette describes the methods; it does not evaluate how well either method performs.
+This vignette goes through a covariate analysis with the full random effects model (FREM) step by step, next to a stepwise covariate search of the same data. The stepwise search is scm+ of the software PsN (Svensson and Jonsson 2022), labelled "scm+" in the figures. The default Forest plots of the two methods answer different questions, and the vignette explains why. It then describes how a plot from the same FREM fit answers the question of the stepwise plot, and where the two analyses still differ (Figure 1). One difference, for impaired liver function, is a concrete case of omission bias in the stepwise model. The vignette describes the methods, and it does not evaluate how well either method performs.
 
 ```{r fig-flowchart, echo = FALSE, fig.width = 6.5, fig.height = 7.6, out.width = "100%", fig.cap = "**Figure 1.** The two paths of the worked example, with small versions of the Forest plots of apparent clearance (CL/F). The stepwise plot shows the covariates of the stepwise model on CL/F. Points are point estimates and bars are 90% confidence intervals. In the bottom plot, diamonds are the stepwise model and crosses are the true effects, conditioned on the same covariates. \"scm+\" is the stepwise search."}
 flowChart(dfresSCMdef, dfresFREMdef, dfresSCMpar, dfresFREMpar, truthPar,
@@ -203,7 +203,7 @@ flowChart(dfresSCMdef, dfresFREMdef, dfresSCMpar, dfresFREMpar, truthPar,
 
 ## Example data and base model
 
-The data are simulated, and the simulation model differs on purpose from both fitted models. The data set holds 2,829 log-transformed concentrations from 507 subjects in two studies, of 475 and 32 subjects. Because the simulation model is known, the true covariate effects were computed from it and are marked in every Forest plot as a check.
+The data are simulated, and the simulation model differs on purpose from both fitted models. The data set contains 2,829 log-transformed concentrations from 507 subjects in two studies, of 475 and 32 subjects. Because the simulation model is known, the true covariate effects were computed from it and are marked in every Forest plot as a check.
 
 Nine covariates enter both analyses: weight, height, body mass index (BMI), age, creatinine clearance (CRCL), race (three levels), liver function, sex and smoking. Liver function is the National Cancer Institute (NCI) grade, with grade 0 against impaired liver function (grade 1 or 2). A tenth covariate, food status, changes within the 32 subjects of a crossover study. Food status therefore enters both models as a fixed effect on the mean absorption time, because covariates that change within a subject are kept outside the FREM part of the model.
 
@@ -295,7 +295,7 @@ FREM needs no imputation rule for a missing covariate value. Height was missing 
 
 ## Uncertainty
 
-The 90% confidence intervals of both methods come from a small bootstrap (Jonsson and Nyberg 2022). Each final model was fitted to 30 bootstrap data sets, stratified by study. From the variance-covariance matrix of the 30 sets of estimates, 200 parameter vectors were drawn. Each interval is the 5th to the 95th percentile of the predictions over these vectors.
+The 90% confidence intervals of both methods come from a small bootstrap (Jonsson and Nyberg 2022). Each final model was fitted to 30 bootstrap data sets, stratified by study. From the variance-covariance matrix of the 30 sets of estimates, 200 parameter vectors were drawn. Each interval is the 5th to the 95th percentile of the predictions over these vectors. The parameter vectors are drawn at random. Both the point estimates in the Forest plots (the median over the vectors) and the intervals can therefore differ between versions of PMXForest. The differences are small, except for very wide intervals.
 
 ```{r we-functions, eval = FALSE, echo = showAll}
 # the parameters of both models; no bioavailability is estimated, so CL and V
@@ -457,7 +457,7 @@ The default Forest plots of the two methods answer different questions, and neit
 
 In the default stepwise plot, the effects are conditional: one covariate changes, and every other covariate stays at the value of one reference subject (Figure 3). The reference subject has the median or the most common value of each covariate. A covariate that is not in the stepwise model has an effect of exactly 1, without an interval. In the default FREM plot, the effects are unconditional, and each covariate has its own reference, the median or the most common value of that covariate (Figure 4).
 
-An unconditional effect is the effect to expect in a patient known only by that covariate, as in a statement in the product information. In the example, the default FREM plot lies close to the true unconditional effects. For weight at 65 kg, the FREM effect on CL/F is `r rel(dfresFREMdef, "Weight 65 kg")`, against a true value of 0.85. For impaired liver function, the FREM effect and the true value on CL/F are both 0.66.
+An unconditional effect is the effect to expect in a patient known only by that covariate, as in a statement in the product information. In the example, the default FREM plot lies close to the true unconditional effects. For weight at 65 kg, the FREM effect on CL/F is `r rel(dfresFREMdef, "Weight 65 kg")`, against a true value of 0.85. For impaired liver function, the FREM effect on CL/F is `r rel(dfresFREMdef, "NCI grade 1-2")`, against a true value of 0.66.
 
 ```{r we-scm-default, eval = FALSE, echo = showAll}
 # rows: one covariate set per row; in an scm+ model the other covariates are
@@ -607,7 +607,7 @@ plotExplainedVar(dfresEV[dfresEV$PARAMETER %in% plotParsWE, ],
 
 ## Reconciling scm and FREM
 
-From the same FREM fit, a Forest plot can be generated that is directly comparable with the stepwise plot. The comparison is made to show that the two models describe the data in the same way and do not contradict each other. Two conditions must hold. First, for each parameter, the FREM predictions are conditioned only on the covariates that the stepwise model has on that parameter. The other FREM covariates are integrated out, as they are in the stepwise model, which leaves them out. Second, both analyses use the same reference subject: the median or the most common value of each of these covariates. No second FREM analysis is needed.
+From the same FREM fit, a Forest plot can be generated that is directly comparable with the stepwise plot. The comparison is made to show that the two models describe the data in the same way and do not contradict each other. Two conditions must hold. First, for each parameter, the FREM predictions are conditioned only on the covariates that the stepwise model has on that parameter. The other FREM covariates are integrated out, as they are in the stepwise model, which leaves them out. Second, both analyses use the same reference subject: the median or the most common value of each of these covariates. No second FREM analysis is needed. The function `compareFREMSCM()` of PMXFrem makes the comparison in one call, with one plot per parameter, and gives the same values as in Table 1. In the deep dive `vignette("Part3-deep-dive-forest-plot-references", package = "PMXFrem")`, the function is used on another data set, and references and conditioning are explained in more detail.
 
 ```{r we-reconcile, include = FALSE, eval = FALSE}
 # The comparison per parameter: the rows and the reference subject hold only
@@ -663,7 +663,7 @@ truthPar <- do.call(rbind, lapply(names(cmpWE), function(par) {
 }))
 ```
 
-Compared in this way, the two models agree for height, BMI, weight and sex (Figures 6 and 7). For each of these rows, the stepwise value lies within the 90% interval of the FREM value. For impaired liver function, the FREM effect on CL/F is 0.66 and the stepwise effect 0.76, outside the FREM interval. The FREM value lies at the true value of 0.66. The difference is omission bias, the bias in an estimated effect when a true covariate-parameter relation is left out of the model (Nyberg and Jonsson 2025). In the simulation, impaired liver function also changes the bioavailability, so it affects V/F as well as CL/F. The search tested liver function on CL/F only, so the effect on V/F was left out of the stepwise model and biased the effect on CL/F. With liver function added on V/F, the stepwise effect on CL/F became 0.67. FREM has every covariate on every parameter, so no relation of this kind is left out.
+Compared in this way, the two models agree for height, BMI, weight and sex (Figures 6 and 7). For each of these rows, the stepwise value lies within the 90% interval of the FREM value. For impaired liver function, the FREM effect on CL/F is `r rel(dfresFREMpar, "NCI grade 1-2")` and the stepwise effect `r rel(dfresSCMpar, "NCI grade 1-2")`, outside the FREM interval. The FREM value lies close to the true value of 0.66. The difference is omission bias, the bias in an estimated effect when a true covariate-parameter relation is left out of the model (Nyberg and Jonsson 2025). In the simulation, impaired liver function also changes the bioavailability, so it affects V/F as well as CL/F. The search tested liver function on CL/F only, so the effect on V/F was left out of the stepwise model and biased the effect on CL/F. With liver function added on V/F, the stepwise effect on CL/F became 0.67. FREM has every covariate on every parameter, so no relation of this kind is left out.
 
 **Table 1.** Effects in the FREM model, conditioned on the covariates of the stepwise model for each parameter, and in the stepwise model, with the same reference subject. Values in brackets are 90% confidence intervals.
 
@@ -751,7 +751,7 @@ forestCompareWE(dfresSCMpar, dfresFREMpar, truthPar, par = "V")
 
 ## Correlated covariates
 
-In the stepwise model, height and BMI on CL/F together approximate the effect of weight, and FREM conditioned on height and BMI gives nearly the same effects (Table 1). BMI is weight divided by the square of height, so the three covariates carry much of the same information. The stepwise search keeps one description of body size; FREM keeps all three covariates and can be conditioned on the set that the question names.
+In the stepwise model, height and BMI on CL/F together approximate the effect of weight, and FREM conditioned on height and BMI gives nearly the same effects (Table 1). BMI is weight divided by the square of height, so the three covariates carry much of the same information. The stepwise search keeps one description of body size. FREM keeps all three covariates and can be conditioned on the set that the question names.
 
 The choice of set matters when covariates are correlated. If FREM is conditioned on all nine covariates, weight is almost fixed by height and BMI, and the interval of the weight effect on CL/F runs from `r relCI(dfresFREMcond, "Weight 65 kg")`. For body size as a whole, the unconditional effect of weight in the default FREM plot applies (Figure 4).
 
@@ -801,16 +801,16 @@ truthCondFREM <- truthAt(dfCovsCond, dfRefRowOne, dfresFREMcond, "conditionalFRE
 
 ## Settings
 
-- **Software:** NONMEM 7.5.1; PsN 5.7.2 (scmplus, execute and bootstrap); R 4.2.2; PMXFrem in the development version that becomes 2.6.0; PMXForest 1.4.2.
+- **Software:** NONMEM 7.5.1 and PsN 5.7.2 (scmplus, execute and bootstrap). The page was built with R `r getRversion()`, PMXFrem `r packageVersion("PMXFrem")` and PMXForest `r packageVersion("PMXForest")`.
 - **Estimation:** the stepwise models with first-order conditional estimation with interaction (FOCE-I). The FREM models with importance sampling assisted by mode a posteriori estimation (IMPMAP): 300 samples per subject, at most 200 iterations, the NONMEM convergence test (CTYPE=1), and one evaluation step with 1,000 samples. The objective function values of the two methods are not compared.
 - **Covariance structure:** a full covariance block for CL/F, V/F and the mean absorption time, chosen before the search with the likelihood ratio test at p = 0.05.
-- **Stepwise search:** 14 relations; forward addition at p < 0.01; backward elimination at p < 0.001; relations that failed early tested again at the end.
+- **Stepwise search:** 14 relations, with forward addition at p < 0.01 and backward elimination at p < 0.001. Relations that failed early were tested again at the end.
 - **Data coding:** race levels 3 to 5 combined, and NCI grades 1 and 2 combined, so that no level has fewer than 10 subjects. Weight enters both models as log weight.
-- **Bootstrap:** 30 fits per model, stratified by study, with a fixed seed; fits with a parameter at a bound were left out; 200 parameter vectors drawn from the variance-covariance matrix of the estimates.
+- **Bootstrap:** 30 fits per model, stratified by study, with a fixed seed. Fits with a parameter at a bound were left out. From the variance-covariance matrix of the estimates, 200 parameter vectors were drawn.
 
 ```{r text-checks, include = FALSE}
-# The effects with FREM and with the stepwise model come from drawn parameter vectors, so the last
-# digit can differ between versions of PMXForest. These numbers are written into the text by inline
+# The effects with FREM and with the stepwise model come from drawn parameter vectors, so they can
+# differ slightly between versions of PMXForest, and wide intervals differ more. These numbers are written into the text by inline
 # code, and the statements about them are checked below. Every other number is typed and compared here.
 badText <- character(0)
 says <- function(value, stated, digits = 2) {
