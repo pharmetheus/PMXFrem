@@ -1,5 +1,5 @@
 ---
-title: "Worked example: a stepwise covariate search and FREM applied to one simulated data set"
+title: "4. Worked Example: A Stepwise Covariate Search and FREM on One Data Set"
 ---
 
 ```{r, include = FALSE}
@@ -457,7 +457,7 @@ The default Forest plots of the two methods answer different questions, and neit
 
 In the default stepwise plot, the effects are conditional: one covariate changes, and every other covariate stays at the value of one reference subject (Figure 3). The reference subject has the median or the most common value of each covariate. A covariate that is not in the stepwise model has an effect of exactly 1, without an interval. In the default FREM plot, the effects are unconditional, and each covariate has its own reference, the median or the most common value of that covariate (Figure 4).
 
-An unconditional effect is the effect to expect in a patient known only by that covariate, as in a statement in the product information. In the example, the default FREM plot lies close to the true unconditional effects. For weight at 65 kg, the FREM effect on CL/F is 0.87, against a true value of 0.85. For impaired liver function, the FREM effect and the true value on CL/F are both 0.66.
+An unconditional effect is the effect to expect in a patient known only by that covariate, as in a statement in the product information. In the example, the default FREM plot lies close to the true unconditional effects. For weight at 65 kg, the FREM effect on CL/F is `r rel(dfresFREMdef, "Weight 65 kg")`, against a true value of 0.85. For impaired liver function, the FREM effect and the true value on CL/F are both 0.66.
 
 ```{r we-scm-default, eval = FALSE, echo = showAll}
 # rows: one covariate set per row; in an scm+ model the other covariates are
@@ -669,14 +669,14 @@ Compared in this way, the two models agree for height, BMI, weight and sex (Figu
 
 | Parameter | Row | FREM, conditioned | Stepwise model |
 |---|---|---|---|
-| CL/F | Height 152 cm | 0.90 (0.85 to 0.95) | 0.88 |
-| CL/F | Height 187 cm | 1.11 (1.05 to 1.17) | 1.13 |
-| CL/F | BMI 23.5 | 0.90 (0.87 to 0.94) | 0.89 |
-| CL/F | BMI 41.6 | 1.14 (1.08 to 1.20) | 1.16 |
-| CL/F | Impaired liver function (NCI grade 1 or 2) | 0.66 (0.60 to 0.75) | 0.76 |
-| V/F | Weight 65 kg | 0.75 (0.70 to 0.80) | 0.72 |
-| V/F | Weight 126 kg | 1.36 (1.27 to 1.45) | 1.41 |
-| V/F | Female | 1.35 (1.25 to 1.48) | 1.41 |
+| CL/F | Height 152 cm | `r rel(dfresFREMpar, "Height = 152 cm", "CL")` (`r relCI(dfresFREMpar, "Height = 152 cm", "CL")`) | `r rel(dfresSCMpar, "Height = 152 cm", "CL")` |
+| CL/F | Height 187 cm | `r rel(dfresFREMpar, "Height = 187 cm", "CL")` (`r relCI(dfresFREMpar, "Height = 187 cm", "CL")`) | `r rel(dfresSCMpar, "Height = 187 cm", "CL")` |
+| CL/F | BMI 23.5 | `r rel(dfresFREMpar, "BMI = 23.5", "CL")` (`r relCI(dfresFREMpar, "BMI = 23.5", "CL")`) | `r rel(dfresSCMpar, "BMI = 23.5", "CL")` |
+| CL/F | BMI 41.6 | `r rel(dfresFREMpar, "BMI = 41.6", "CL")` (`r relCI(dfresFREMpar, "BMI = 41.6", "CL")`) | `r rel(dfresSCMpar, "BMI = 41.6", "CL")` |
+| CL/F | Impaired liver function (NCI grade 1 or 2) | `r rel(dfresFREMpar, "NCI grade 1-2", "CL")` (`r relCI(dfresFREMpar, "NCI grade 1-2", "CL")`) | `r rel(dfresSCMpar, "NCI grade 1-2", "CL")` |
+| V/F | Weight 65 kg | `r rel(dfresFREMpar, "Weight 65 kg", "V")` (`r relCI(dfresFREMpar, "Weight 65 kg", "V")`) | `r rel(dfresSCMpar, "Weight 65 kg", "V")` |
+| V/F | Weight 126 kg | `r rel(dfresFREMpar, "Weight 126 kg", "V")` (`r relCI(dfresFREMpar, "Weight 126 kg", "V")`) | `r rel(dfresSCMpar, "Weight 126 kg", "V")` |
+| V/F | Female | `r rel(dfresFREMpar, "Female", "V")` (`r relCI(dfresFREMpar, "Female", "V")`) | `r rel(dfresSCMpar, "Female", "V")` |
 
 ```{r we-plot-compare, include = FALSE, eval = FALSE}
 # The comparison plot of one parameter. Only the covariates of the scm+ model for that
@@ -753,7 +753,7 @@ forestCompareWE(dfresSCMpar, dfresFREMpar, truthPar, par = "V")
 
 In the stepwise model, height and BMI on CL/F together approximate the effect of weight, and FREM conditioned on height and BMI gives nearly the same effects (Table 1). BMI is weight divided by the square of height, so the three covariates carry much of the same information. The stepwise search keeps one description of body size; FREM keeps all three covariates and can be conditioned on the set that the question names.
 
-The choice of set matters when covariates are correlated. If FREM is conditioned on all nine covariates, weight is almost fixed by height and BMI, and the interval of the weight effect on CL/F runs from 0.86 to 2.83. For body size as a whole, the unconditional effect of weight in the default FREM plot applies (Figure 4).
+The choice of set matters when covariates are correlated. If FREM is conditioned on all nine covariates, weight is almost fixed by height and BMI, and the interval of the weight effect on CL/F runs from `r relCI(dfresFREMcond, "Weight 65 kg")`. For body size as a whole, the unconditional effect of weight in the default FREM plot applies (Figure 4).
 
 ```{r we-condition-all, eval = FALSE}
 # Full conditioning, for comparison: every FREM covariate is set on every row
@@ -809,6 +809,9 @@ truthCondFREM <- truthAt(dfCovsCond, dfRefRowOne, dfresFREMcond, "conditionalFRE
 - **Bootstrap:** 30 fits per model, stratified by study, with a fixed seed; fits with a parameter at a bound were left out; 200 parameter vectors drawn from the variance-covariance matrix of the estimates.
 
 ```{r text-checks, include = FALSE}
+# The effects with FREM and with the stepwise model come from drawn parameter vectors, so the last
+# digit can differ between versions of PMXForest. These numbers are written into the text by inline
+# code, and the statements about them are checked below. Every other number is typed and compared here.
 badText <- character(0)
 says <- function(value, stated, digits = 2) {
   got <- if (is.character(value)) value else num(value, digits)
@@ -829,28 +832,21 @@ says(corIPRED, "0.999", 3)
 # Default Forest plots
 says(truthOf(truthCondSim, "Female", "V"), "1.30")
 says(truthOf(truthFREMdef, "Female", "V"), "1.18")
-says(rel(dfresFREMdef, "Weight 65 kg"), "0.87"); says(truthOf(truthFREMdef, "Weight 65 kg"), "0.85")
-says(rel(dfresFREMdef, "NCI grade 1-2"), "0.66"); says(truthOf(truthFREMdef, "NCI grade 1-2"), "0.66")
+says(truthOf(truthFREMdef, "Weight 65 kg"), "0.85")
+says(truthOf(truthFREMdef, "NCI grade 1-2"), "0.66")
+closeTo <- function(x, y, tol = 0.03) abs(x - y) < tol
+stopifnot(closeTo(relNum(dfresFREMdef, "Weight 65 kg"), truthNum(truthFREMdef, "Weight 65 kg")),
+          closeTo(relNum(dfresFREMdef, "NCI grade 1-2"), truthNum(truthFREMdef, "NCI grade 1-2")))
 # Explained variability
 says(ev("All", "CL", 0), "17"); says(ev("All", "V", 0), "26")
 says(num(100 * trueEV[["CLF"]], 0), "19"); says(num(100 * trueEV[["VF"]], 0), "28")
 says(ev("NCI", "CL", 0), "10")
-# Forest plots with the same question: Table 1 and the text
+# Forest plots with the same question: the rows of Table 1
 tab1 <- list(
-  list("CL", "Height = 152 cm", "0.90", "0.85 to 0.95", "0.88"),
-  list("CL", "Height = 187 cm", "1.11", "1.05 to 1.17", "1.13"),
-  list("CL", "BMI = 23.5",      "0.90", "0.87 to 0.94", "0.89"),
-  list("CL", "BMI = 41.6",      "1.14", "1.08 to 1.20", "1.16"),
-  list("CL", "NCI grade 1-2",   "0.66", "0.60 to 0.75", "0.76"),
-  list("V",  "Weight 65 kg",    "0.75", "0.70 to 0.80", "0.72"),
-  list("V",  "Weight 126 kg",   "1.36", "1.27 to 1.45", "1.41"),
-  list("V",  "Female",          "1.35", "1.25 to 1.48", "1.41")
+  c("CL", "Height = 152 cm"), c("CL", "Height = 187 cm"), c("CL", "BMI = 23.5"),
+  c("CL", "BMI = 41.6"), c("CL", "NCI grade 1-2"), c("V", "Weight 65 kg"),
+  c("V", "Weight 126 kg"), c("V", "Female")
 )
-for (r in tab1) {
-  says(rel(dfresFREMpar, r[[2]], r[[1]]), r[[3]])
-  says(relCI(dfresFREMpar, r[[2]], r[[1]]), r[[4]])
-  says(rel(dfresSCMpar, r[[2]], r[[1]]), r[[5]])
-}
 # the stepwise value lies within the FREM interval for height, BMI, weight and sex, not for liver function
 inside <- function(row, par) {
   s <- relNum(dfresSCMpar, row, par)
@@ -860,9 +856,14 @@ inside <- function(row, par) {
 stopifnot(all(sapply(tab1[c(1:4, 6:8)], function(r) inside(r[[2]], r[[1]]))),
           !inside("NCI grade 1-2", "CL"))
 says(truthOf(truthPar, "NCI grade 1-2"), "0.66")
+stopifnot(closeTo(relNum(dfresFREMpar, "NCI grade 1-2"), truthNum(truthPar, "NCI grade 1-2")))
 says(1 + extFinal("run205")$THETA7, "0.67")   # the stepwise model with liver function on V/F
 # Correlated covariates
-says(relCI(dfresFREMcond, "Weight 65 kg"), "0.86 to 2.83")
+widthWE <- function(d) {   # the width of the interval of the weight effect on CL/F, on the log scale
+  d <- d[d$COVNAME == "Weight 65 kg" & d$PARAMETER == "CL", ]
+  log(d$Q2_NOVAR_REL_REFFUNC / d$Q1_NOVAR_REL_REFFUNC)
+}
+stopifnot(widthWE(dfresFREMcond) > 3 * widthWE(dfresFREMdef))
 if (length(badText) > 0) {
   stop("Numbers in the text do not match the results:\n", paste(badText, collapse = "\n"))
 }

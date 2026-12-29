@@ -1,7 +1,7 @@
-# Worked example: a stepwise covariate search and FREM on one simulated data set
+# Worked example: a stepwise covariate search and FREM on one data set
 
-The files of the article "Worked example: a stepwise covariate search and FREM applied to one
-simulated data set" on the PMXFrem website. The data are simulated, and the article reads the
+The files of the article "4. Worked Example: A Stepwise Covariate Search and FREM on One Data Set"
+on the PMXFrem website. The data are simulated, and the article reads the
 NONMEM and PsN output below; nothing is estimated when the article is built.
 
 - `dataset3-r2.csv`: the analysis data, 507 subjects in two studies. `LNWT` is log weight.
