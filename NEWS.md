@@ -1,5 +1,24 @@
 # PMXFrem (development version)
 
+## Log-transformed covariates
+
+`createFREMmodel()` now log-transforms every covariate named in `logtCovs`. In
+versions 2.0.0 to 2.5.1, only the first covariate in `covariates` could be
+log-transformed. Any other covariate named in `logtCovs` stayed on the original
+scale, without a warning, in the FREM data set and in the initial values. To
+check an existing model, look at the THETA for the covariate mean, with the
+comment `TV_WT` for WT. For a mean weight near 85 kg, the THETA is about 4.4 on
+the log scale.
+
+`createFREMmodel()` now stops with an error when a categorical covariate is
+named in `logtCovs`, and warns when a covariate named there is not in
+`covariates`.
+
+`updateFREMmodel()` has the new argument `logtCovs`, for covariates to
+log-transform when they are added, and for covariates already on the log scale
+when subjects are added. Log-transformed covariates must be on the log scale in
+the data for `createFFEMmodel()` and in `dfCovs` for `getForestDFFREM()`.
+
 ## Comparing a FREM and an SCM Forest plot in one call
 
 `compareFREMSCM()` draws the Forest plot of a model built by stepwise
@@ -12,7 +31,54 @@ effects of both models, a text that describes the differences and a figure
 legend per plot are returned with the plots. No verdict on agreement is given in the text: the direction of each
 pair of effects relative to 1 is described, with effects in opposite
 directions first. The deep dive "Reconciling FREM and SCM Forest Plots" uses
-the function on the SCM and FREM models of the PMXForest example data.
+the function on the SCM and FREM models of the PMXForest example data, and the
+worked example of the deep dive now conditions the FREM plot on the covariates
+that the SCM model has on the parameter.
+
+## Predictions for new studies with the FFEM model
+
+`createFFEMmodel()` and `createFFEMdata()` have a new argument, `uniqueIDs`,
+for the full fixed effects model (FFEM) and data set of subjects that the FREM
+model was not fitted to, such as the subjects of new studies for a visual
+predictive check (VPC). With `uniqueIDs = TRUE`, every subject of the data is
+kept, and each subject gets an ID of its own, numbered from above the IDs of
+the FREM fit, when an ID is used by two subjects or is also an ID of the fit.
+The original IDs are kept in a new column, `ORIGID`, which is added to `$INPUT`.
+
+Until now, two subjects with the same ID, for example in two studies, got the
+covariate effects of the first subject with that ID. With `uniqueIDs = FALSE`,
+a warning is now given. The new deep dive "Predicting New Data with a FREM
+Model" shows the steps.
+
+## Advice on relative standard errors in FREM parameter tables
+
+The help of `fremParameterTable()` now has advice on relative standard errors
+(RSEs): use the samples of a bootstrap as they are, with the raw results file
+in `bsFile` and `n = NULL`. With PMXForest 1.5.0 or earlier, RSEs from
+samples drawn from a covariance matrix can be several times too large when a
+covariate has a poorly determined variance, or when there are few subjects
+per covariate. The remaining inter-individual variability (IIV) is estimated
+too low with many covariates and few subjects. No calculation has changed.
+
+# PMXFrem 2.5.1
+
+## Negative variances in the samples of `fremParameterTable()`
+
+With `includeRSE = TRUE`, `fremParameterTable()` calculates relative standard
+errors (RSEs) and confidence intervals from sampled parameter vectors
+(samples). A sample with a negative variance is now dropped. A warning gives
+the number of dropped samples and the OMEGAs and SIGMAs that were negative.
+Before, one such sample made the RSE `NA` on the standard deviation scale (the
+default). On the variance scale, the RSE could be far too large, without a
+warning.
+
+Dropped samples are also left out of the coefficient tables and of `Samples`
+and `Condition` in the returned list. When more than half of the samples are
+dropped, `Condition` and the RSEs and confidence intervals in the parameter
+table and in the coefficient tables are `NA`, and the warning says so. The
+estimates are always reported. Tables are unchanged when no sample has a
+negative variance. What to do when many samples are dropped is described in
+`?fremParameterTable`.
 
 # PMXFrem 2.5.0
 

@@ -29,7 +29,8 @@ createFFEMmodel(
   ffemTabName = "ffemtab",
   ffemModName = NULL,
   omegaToData = FALSE,
-  keepDoseOnlySubjects = FALSE,
+  keepDoseOnlySubjects = uniqueIDs,
+  uniqueIDs = FALSE,
   ...
 )
 }
@@ -118,13 +119,24 @@ NULL is the default}
 \item{omegaToData}{Logical. If \code{TRUE}, writes an identity matrix for the FREM
 OMEGA block and implements a Cholesky decomposition in the model code. Defaults to \code{FALSE}.}
 
-\item{keepDoseOnlySubjects}{Logical. If \code{FALSE} (default), the FFEM data set
-keeps the subjects of the FREM fit, as listed in the \code{.phi} file of the
-FREM model, so that it has the same subjects as the FREM data set. A FREM
+\item{keepDoseOnlySubjects}{Logical. If \code{FALSE}, the FFEM data set keeps
+the subjects of the FREM fit, as listed in the \code{.phi} file of the FREM
+model, so that it has the same subjects as the FREM data set. A FREM
 model from \code{\link[=createFREMmodel]{createFREMmodel()}} leaves out subjects without observations,
 such as subjects with only dose records, unless its own
 \code{keepDoseOnlySubjects} is \code{TRUE}. Without a \code{.phi} file, every subject is
-kept, with a warning. If \code{TRUE}, every subject of \code{dataFile} is kept.}
+kept, with a warning. If \code{TRUE}, every subject of \code{dataFile} is kept. The
+default is the value of \code{uniqueIDs}, so \code{FALSE} unless \code{uniqueIDs = TRUE};
+\code{FALSE} together with \code{uniqueIDs = TRUE} is an error.}
+
+\item{uniqueIDs}{Logical. If \code{TRUE}, \code{dataFile} is taken to hold new
+subjects, such as the subjects of studies the FREM model was not fitted
+to, and each subject gets an ID of its own: every subject is kept, the
+subjects get new IDs above the largest ID of the FREM fit if an ID is used
+by two subjects or is also an ID of the FREM fit, and the original IDs are
+kept in a column \code{ORIGID} after the FFEM columns. The data must not have a
+column \code{ORIGID} already. Details are in the section "Data sets of new
+subjects" of \code{\link[=createFFEMdata]{createFFEMdata()}}. Default \code{FALSE}.}
 
 \item{...}{Arguments passed to \code{createFFEMdata}}
 }
@@ -163,7 +175,7 @@ to
 where PARCOV is the individual covariate coefficient. (The PARCOV term
 
 The addition of the individual covariate coefficients to the original data set
-is done by麓 the \code{\link[=createFFEMdata]{createFFEMdata()}} function. However, \code{createFFEMdata()} is
+is done by the \code{\link[=createFFEMdata]{createFFEMdata()}} function. However, \code{createFFEMdata()} is
 called by \code{createFFEMmodel()} so there is no need to do this as a separate
 step.
 
@@ -171,7 +183,7 @@ The are also other changes to the original model file to be suitable for
 generating GOF diagnostics for the FREM model:
 \itemize{
 \item Replace the data file name on $DATA with name of the file with the individual covariate coefficients. (Note! It is assumed that the data files name follows directly after $DATA. If there are other commands on the same line as $DATA and the data file name, they should follow after the data file name.)
-\item Append column names to $INPUT to match the new data file.
+\item Append column names to $INPUT to match the new data file, with \code{ORIGID} last when \code{uniqueIDs = TRUE}.
 \item Update the initial estimates for $THETA and $SIGMA with the corresponding estimates from the FREM run.
 \item Replace the initial estimates of the OMEGAs with the adjusted OMEGA ("Omega prim") from the FREM model.
 \item Add the individual covariate coefficients to the corresponding ETAs (see above).
@@ -189,6 +201,16 @@ parameters, only for EBE estimation and generation of predictions in a
 MAXEVAL=0 run. The the tabulated output is suitable for the generation of
 regular GOF plots. The model file can easily be modified to perform
 simulations for a VPC analysis.
+
+The FFEM model can also be made for subjects the FREM model was not fitted
+to, such as the subjects of new studies, for predictions or a VPC of those
+studies. Give the data of the new subjects as \code{dataFile}, with the columns of
+the data of the base model in the same order, and use \code{uniqueIDs = TRUE}.
+Every subject of \code{dataFile} is then kept, and each subject gets an ID of its
+own, with the original IDs in a column \code{ORIGID}, last on \verb{$INPUT}. Why the
+IDs matter is described in the section "Data sets of new subjects" of
+\code{\link[=createFFEMdata]{createFFEMdata()}}, and the deep dive "Predicting New Data with a FREM Model"
+has an example.
 }
 \section{Side effects}{
  The FFEM model will be written to a file with the name

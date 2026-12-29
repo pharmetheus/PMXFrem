@@ -133,7 +133,7 @@ test_that("fremParameterTable works for standard outputs", {
   # Test RSE calculation with default SD transformations.
   # The expect_warning is removed, as the function is now robust and does not warn.
   expect_snapshot_value(
-    stabilize(dropSampledRSE(fremParameterTable(
+    stabilize(dropSampledRSE(allowDroppedSamples(fremParameterTable(
       runno = runno,
       modDevDir = modDevDir,
       bsFile = bsFile,
@@ -147,21 +147,21 @@ test_that("fremParameterTable works for standard outputs", {
       sigmaNum = 1:2,
       availCov = "all",
       quiet = TRUE
-    ))),
+    )))),
     style = "serialize",
     cran = TRUE
   )
   # 176 = the 175 sampled parameter vectors plus the estimates row
-  expect_rse_sane(fremParameterTable(
+  expect_rse_sane(allowDroppedSamples(fremParameterTable(
     runno = runno, modDevDir = modDevDir, bsFile = bsFile, includeRSE = TRUE,
     numNonFREMThetas = numNonFREMThetas, numSkipOm = numSkipOm,
     thetaNum = 1:7, omegaNum = 1:5, sigmaNum = 1:2, availCov = "all", quiet = TRUE
-  ), n = 176)
+  )), n = 176)
 
   # No SD transformation (Existing test, keep for regression)
   # The expect_warning is removed, as the function is now robust and does not warn.
   expect_snapshot_value(
-    stabilize(dropSampledRSE(fremParameterTable(
+    stabilize(dropSampledRSE(allowDroppedSamples(fremParameterTable(
       runno = runno,
       modDevDir = modDevDir,
       thetaNum = 2:7,
@@ -174,7 +174,7 @@ test_that("fremParameterTable works for standard outputs", {
       numSkipOm = numSkipOm,
       availCov = "all",
       quiet = TRUE
-    ))),
+    )))),
     style = "serialize",
     cran = TRUE
   )
@@ -183,7 +183,7 @@ test_that("fremParameterTable works for standard outputs", {
 test_that("fremParameterTable orchestrates unified base and coefficient tables", {
   modDevDir <- system.file("extdata/SimNeb/", package = "PMXFrem")
 
-  res_full <- fremParameterTable(
+  res_full <- allowDroppedSamples(fremParameterTable(
     runno            = 31,
     modDevDir        = modDevDir,
     thetaNum         = 2:7,
@@ -196,7 +196,7 @@ test_that("fremParameterTable orchestrates unified base and coefficient tables",
     numSkipOm        = 2,
     availCov         = "all",
     quiet            = TRUE
-  )
+  ))
 
   # Check that the wide table correctly split the parameters and RSEs into separate columns
   expected_names <- c("Covariate", "CL_L_h", "CL_L_h RSE", "V_L", "V_L RSE", "MAT_h", "MAT_h RSE")
@@ -213,7 +213,7 @@ test_that("fremParameterTable produces a CI column when uncertainty = 'CI'", {
   modDevDir <- system.file("extdata/SimNeb/", package = "PMXFrem")
   bsFile <- system.file("extdata/SimNeb/bs31.dir/raw_results_run31.csv", package = "PMXFrem")
 
-  res <- fremParameterTable(
+  res <- allowDroppedSamples(fremParameterTable(
     runno            = 31,
     modDevDir        = modDevDir,
     thetaNum         = 1:7,
@@ -230,7 +230,7 @@ test_that("fremParameterTable produces a CI column when uncertainty = 'CI'", {
     n                = 25,
     seed             = 42,
     quiet            = TRUE
-  )
+  ))
 
   expect_true("90% CI" %in% names(res$parameterTable))
   # The base-table CI cells are "[lo - hi]". Match the shape, not just "a hyphen
@@ -317,12 +317,12 @@ test_that("the uncertainty sampling is reproducible, and leaves the caller's RNG
   modDevDir <- system.file("extdata/SimNeb", package = "PMXFrem")
   bsFile <- system.file("extdata/SimNeb/bs31.dir/raw_results_run31.csv", package = "PMXFrem")
   rse <- function(...) {
-    t <- fremParameterTable(
+    t <- allowDroppedSamples(fremParameterTable(
       runno = "31", modDevDir = modDevDir, bsFile = bsFile,
       includeRSE = TRUE, numNonFREMThetas = 7, numSkipOm = 2,
       thetaNum = 1:7, omegaNum = 1:5, sigmaNum = 1:2,
       availCov = "all", quiet = TRUE, ...
-    )
+    ))
     as.character(t$parameterTable[["RSE (%)"]])
   }
 

@@ -57,7 +57,12 @@ THETA column count). Supply it explicitly if the \code{.ext} is unavailable.}
 
 \item{catCovs}{Character vector. Names of the covariates in \code{covariates} that should be treated as categorical.}
 
-\item{logtCovs}{Character vector. Names of continuous covariates in \code{covariates} that should be log-transformed (natural log).}
+\item{logtCovs}{Character vector. Names of continuous covariates in \code{covariates} that should be log-transformed (natural log).
+The covariates are log-transformed in the FREM data set only. A column kept
+with \code{cstrKeepCols} stays on the original scale.
+Later steps use the covariates as they are in the data: for a log-transformed
+covariate, give \code{\link[=createFFEMmodel]{createFFEMmodel()}} data, and \code{\link[=getForestDFFREM]{getForestDFFREM()}} covariate
+values, on the log scale.}
 
 \item{IDvar}{Character. The name of the subject identifier column in the dataset. Defaults to \code{"ID"}.}
 

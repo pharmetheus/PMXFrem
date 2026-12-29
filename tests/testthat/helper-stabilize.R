@@ -350,6 +350,28 @@ dropSampledRSE <- function(x) {
   x
 }
 
+#' Run fremParameterTable() on drawn samples, whatever the draws are
+#'
+#' The draws for a given seed depend on the version of PMXForest and, before
+#' PMXForest 1.5.0, on the machine. A draw can have a negative variance, and
+#' `fremParameterTable()` then drops it with a warning. This muffles that one
+#' warning and keeps the number of dropped draws in the attribute `nDropped`.
+#' The dropping itself is tested in `test-fremParameterTable-negative-variance.R`.
+#'
+#' @param expr A call to `fremParameterTable()`.
+allowDroppedSamples <- function(expr) {
+  nDropped <- 0
+  pattern <- "^Dropped ([0-9]+) of [0-9]+ sampled parameter vectors.*"
+  res <- withCallingHandlers(expr, warning = function(w) {
+    if (grepl(pattern, conditionMessage(w))) {
+      nDropped <<- as.numeric(sub(pattern, "\\1", conditionMessage(w)))
+      invokeRestart("muffleWarning")
+    }
+  })
+  attr(res, "nDropped") <- nDropped
+  res
+}
+
 #' Assert the sampled parts of a fremParameterTable() result are well formed
 #'
 #' The exact numbers are not reproducible off one machine; these properties are.
@@ -360,7 +382,8 @@ dropSampledRSE <- function(x) {
 #' @param x A `fremParameterTable()` result.
 #' @param n The number of parameter vectors that were requested. The draws are
 #'   the whole basis of the RSE, so a short `Samples` means the number reported
-#'   was computed from something other than what was asked for.
+#'   was computed from something other than what was asked for. Draws dropped
+#'   with a warning are accounted for when `x` is from [allowDroppedSamples()].
 #' @param maxRSE The largest RSE that is plausible for these models, in percent.
 expect_rse_sane <- function(x, n, maxRSE = 100) {
   rse <- suppressWarnings(as.numeric(as.character(x$parameterTable[["RSE (%)"]])))
@@ -382,7 +405,8 @@ expect_rse_sane <- function(x, n, maxRSE = 100) {
 
   ## the draws themselves: as many as were asked for, and all finite
   testthat::expect_s3_class(x$Samples, "data.frame")
-  testthat::expect_equal(nrow(x$Samples), n)
+  nDropped <- attr(x, "nDropped")
+  testthat::expect_equal(nrow(x$Samples), n - if (is.null(nDropped)) 0 else nDropped)
   num <- vapply(x$Samples, is.numeric, logical(1))
   testthat::expect_true(all(vapply(x$Samples[num], function(c) all(is.finite(c)), TRUE)),
     info = "every sampled parameter value should be finite"
