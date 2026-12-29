@@ -35,6 +35,21 @@ the function on the SCM and FREM models of the PMXForest example data, and the
 worked example of the deep dive now conditions the FREM plot on the covariates
 that the SCM model has on the parameter.
 
+## Predictions for new studies with the FFEM model
+
+`createFFEMmodel()` and `createFFEMdata()` have a new argument, `uniqueIDs`,
+for the full fixed effects model (FFEM) and data set of subjects that the FREM
+model was not fitted to, such as the subjects of new studies for a visual
+predictive check (VPC). With `uniqueIDs = TRUE`, every subject of the data is
+kept, and each subject gets an ID of its own, numbered from above the IDs of
+the FREM fit, when an ID is used by two subjects or is also an ID of the fit.
+The original IDs are kept in a new column, `ORIGID`, which is added to `$INPUT`.
+
+Until now, two subjects with the same ID, for example in two studies, got the
+covariate effects of the first subject with that ID. With `uniqueIDs = FALSE`,
+a warning is now given. The new deep dive "Predicting New Data with a FREM
+Model" shows the steps.
+
 ## Advice on relative standard errors in FREM parameter tables
 
 The help of `fremParameterTable()` now has advice on relative standard errors
