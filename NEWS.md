@@ -35,6 +35,15 @@ the function on the SCM and FREM models of the PMXForest example data, and the
 worked example of the deep dive now conditions the FREM plot on the covariates
 that the SCM model has on the parameter.
 
+## Worked example with a stepwise covariate search and FREM on one data set
+
+The PMXFrem website has a new article, "Worked Example: A Stepwise Covariate
+Search and FREM on One Data Set". A simulated data set with known covariate
+effects is analysed with PsN scm+ and with FREM, from the base model to
+directly comparable Forest plots. The article is on the website only. The data
+and the NONMEM and PsN output are in the package:
+`system.file("extdata/WorkedExample", package = "PMXFrem")`.
+
 ## Predictions for new studies with the FFEM model
 
 `createFFEMmodel()` and `createFFEMdata()` have a new argument, `uniqueIDs`,

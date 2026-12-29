@@ -1,6 +1,23 @@
 template:
   bootstrap: 5
 
+articles:
+  - title: "Getting started"
+    navbar: ~
+    contents:
+      - Part1-quick-start
+      - Part2-walkthrough-frem-workflow
+
+  - title: "Deep dives"
+    navbar: "Deep dives"
+    contents:
+      - starts_with("Part3")
+
+  - title: "Worked example"
+    navbar: "Worked example"
+    contents:
+      - articles/frem-scm-worked-example
+
 reference:
   - title: "FREM Model Management"
     desc: "Primary functions for generating, updating and assembling FREM model files."
